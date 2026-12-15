@@ -56,6 +56,9 @@ pub const API_ERROR_PREFIX: &str = "Enable Banking ";
 impl fmt::Display for ApiError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let hint = match self.status.as_u16() {
+            _ if self.body.contains("ASPSP_TIMEOUT") => {
+                " — la banca non risponde a Enable Banking: problema temporaneo lato banca, riprova più tardi"
+            }
             401 | 403 | 410 if self.body.to_lowercase().contains("not active") => {
                 " — l'applicazione Enable Banking non è attiva: collega i tuoi conti nel portale"
             }
