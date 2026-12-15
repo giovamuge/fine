@@ -13,6 +13,7 @@ use fine::config::{Config, DEFAULT_API_BASE, EnableBankingConfig, NtfyConfig, Pa
 use fine::domain::assistant::explain_sync_error;
 use fine::services::{ai, connect, sync};
 use fine::storage::{Database, Store};
+use fine::tr;
 
 use super::clients::register_clients;
 use super::prompt::{ask, ask_no, open_browser, prompt};
@@ -37,18 +38,27 @@ pub async fn connect_bank(
 ) -> Result<()> {
     let pending = connect::start(store, eb, bank, country, days).await?;
     println!(
-        "\nSi apre il browser: autorizza l'accesso in sola lettura.\n{}\n",
+        "\n{}\n{}\n",
+        tr!(
+            "Si apre il browser: autorizza l'accesso in sola lettura.",
+            "Opening the browser: authorize read-only access."
+        ),
         pending.url
     );
     open_browser(&pending.url);
-    let pasted = prompt(&format!(
+    let pasted = prompt(&tr!(
         "Alla fine verrai portato su {}... (la pagina può dare errore, è normale).\nIncolla qui l'indirizzo completo dalla barra del browser: ",
+        "At the end you will land on {}... (the page may show an error, that is normal).\nPaste the full address from the browser bar here: ",
         pending.redirect
     ));
     for a in connect::finish(store, eb, &pasted).await? {
         println!(
             "{}: {} {} ({})",
-            if a.renewed { "Rinnovato" } else { "Collegato" },
+            if a.renewed {
+                tr!("Rinnovato", "Renewed")
+            } else {
+                tr!("Collegato", "Connected")
+            },
             a.name.as_deref().unwrap_or(""),
             a.iban.as_deref().unwrap_or(""),
             a.currency
@@ -60,7 +70,7 @@ pub async fn connect_bank(
 /// Interactive bank choice from a numbered list.
 pub async fn choose_and_connect(store: &mut Store, eb: &EnableBankingConfig) -> Result<()> {
     let client = Client::new(eb)?;
-    let country = prompt("Paese della banca [IT]: ").to_uppercase();
+    let country = prompt(&tr!("Paese della banca [IT]: ", "Bank country [IT]: ")).to_uppercase();
     let country = if country.is_empty() {
         "IT".to_owned()
     } else {
@@ -68,20 +78,30 @@ pub async fn choose_and_connect(store: &mut Store, eb: &EnableBankingConfig) -> 
     };
     let banks = client.aspsps(&country).await?;
     loop {
-        let q = prompt("Cerca la tua banca (es. intesa, fineco, revolut): ").to_lowercase();
+        let q = prompt(&tr!(
+            "Cerca la tua banca (es. intesa, fineco, revolut): ",
+            "Search for your bank (e.g. intesa, fineco, revolut): "
+        ))
+        .to_lowercase();
         let found: Vec<_> = banks
             .iter()
             .filter(|b| b.name.to_lowercase().contains(&q))
             .take(20)
             .collect();
         if found.is_empty() {
-            println!("Nessun risultato, riprova.");
+            println!(
+                "{}",
+                tr!("Nessun risultato, riprova.", "No results, try again.")
+            );
             continue;
         }
         for (i, b) in found.iter().enumerate() {
             println!("  {}. {}", i + 1, b.name);
         }
-        let pick = prompt("Numero (invio per cercare di nuovo): ");
+        let pick = prompt(&tr!(
+            "Numero (invio per cercare di nuovo): ",
+            "Number (enter to search again): "
+        ));
         if let Some(b) = pick
             .parse::<usize>()
             .ok()
@@ -104,25 +124,40 @@ pub fn new_ntfy_topic() -> NtfyConfig {
 pub async fn init(paths: &Paths, config: &mut Config, yes: bool) -> Result<()> {
     let exe = std::env::current_exe()?.canonicalize()?;
     let mut store = Database::open(&paths.db)?.connect()?;
-    println!("fine · configurazione guidata\n");
+    println!(
+        "{}\n",
+        tr!("fine · configurazione guidata", "fine · guided setup")
+    );
 
     // 1. Bank
     let accounts = store.db().account_count()?;
     if accounts > 0 && config.enable_banking.is_some() {
-        println!("1. Banca: {accounts} conti già collegati.");
+        println!(
+            "{}",
+            tr!(
+                "1. Banca: {accounts} conti già collegati.",
+                "1. Bank: {accounts} accounts already connected."
+            )
+        );
     }
     if config.enable_banking.is_none() {
-        println!("1. Collega la banca con Enable Banking (gratis per uso personale):");
         println!(
-            "   - crea un'applicazione Production su https://enablebanking.com/cp/applications"
+            "{}",
+            tr!(
+                "1. Collega la banca con Enable Banking (gratis per uso personale):\n   - crea un'applicazione Production su https://enablebanking.com/cp/applications\n   - collega i tuoi conti nel pannello e scarica la chiave .pem",
+                "1. Connect your bank with Enable Banking (free for personal use):\n   - create a Production application at https://enablebanking.com/cp/applications\n   - link your accounts in the panel and download the .pem key"
+            )
         );
-        println!("   - collega i tuoi conti nel pannello e scarica la chiave .pem");
         let key = PathBuf::from(
-            prompt("   Trascina qui il file .pem e premi invio: ").trim_matches(['\'', '"', ' ']),
+            prompt(&tr!(
+                "   Trascina qui il file .pem e premi invio: ",
+                "   Drop the .pem file here and press enter: "
+            ))
+            .trim_matches(['\'', '"', ' ']),
         );
         let key = key
             .canonicalize()
-            .with_context(|| format!("file non trovato: {}", key.display()))?;
+            .with_context(|| tr!("file non trovato: {}", "file not found: {}", key.display()))?;
         let app_id = match app_id_from_key(&key) {
             Some(id) => id,
             None => prompt("   Application id: "),
@@ -136,58 +171,107 @@ pub async fn init(paths: &Paths, config: &mut Config, yes: bool) -> Result<()> {
         let app = Client::new(&eb)?
             .application()
             .await
-            .context("verifica dell'applicazione")?;
+            .with_context(|| tr!("verifica dell'applicazione", "checking the application"))?;
         println!(
-            "   Applicazione \"{}\" verificata.",
-            app.name.as_deref().unwrap_or("?")
+            "{}",
+            tr!(
+                "   Applicazione \"{}\" verificata.",
+                "   Application \"{}\" verified.",
+                app.name.as_deref().unwrap_or("?")
+            )
         );
         config.enable_banking = Some(eb);
         config.save(paths)?;
     }
     let eb = config.enable_banking()?.clone();
-    if store.db().account_count()? == 0 || (!yes && ask_no("   Vuoi collegare un'altra banca?")) {
+    if store.db().account_count()? == 0
+        || (!yes
+            && ask_no(&tr!(
+                "   Vuoi collegare un'altra banca?",
+                "   Connect another bank?"
+            )))
+    {
         choose_and_connect(&mut store, &eb).await?;
     }
 
     // 2. First sync
-    println!("\n2. Scarico i movimenti...");
+    println!(
+        "\n{}",
+        tr!(
+            "2. Scarico i movimenti...",
+            "2. Downloading transactions..."
+        )
+    );
     let report = sync::sync_all(&mut store, &Client::new(&eb)?).await?;
     let mut sync_failures = 0;
     for a in &report.accounts {
         match (&a.skipped, &a.error) {
-            (Some(s), _) => println!("   {}: saltato ({s})", a.account),
+            (Some(s), _) => println!(
+                "{}",
+                tr!("   {}: saltato ({s})", "   {}: skipped ({s})", a.account)
+            ),
             (_, Some(e)) => {
                 sync_failures += 1;
                 println!("   ✗ {}: {}", a.account, explain_sync_error(e));
             }
-            _ => println!("   ✓ {}: {} transazioni", a.account, a.inserted),
+            _ => println!(
+                "{}",
+                tr!(
+                    "   ✓ {}: {} transazioni",
+                    "   ✓ {}: {} transactions",
+                    a.account,
+                    a.inserted
+                )
+            ),
         }
     }
     println!(
-        "   Categorizzate automaticamente: {}",
-        report.auto_categorized
+        "{}",
+        tr!(
+            "   Categorizzate automaticamente: {}",
+            "   Categorized automatically: {}",
+            report.auto_categorized
+        )
     );
     if let Some(backend) = ai::Backend::detect() {
         println!(
-            "   Chiedo a {} di categorizzare il resto...",
-            backend.name()
+            "{}",
+            tr!(
+                "   Chiedo a {} di categorizzare il resto...",
+                "   Asking {} to categorize the rest...",
+                backend.name()
+            )
         );
         match ai::categorize_pending(&mut store, &backend).await {
             Ok(Some(o)) => println!(
-                "   ✓ AI: {} esaminati, {} categorizzati, {} nuove regole",
-                o.examined,
-                o.categorized,
-                o.rules_created.len()
+                "{}",
+                tr!(
+                    "   ✓ AI: {} esaminati, {} categorizzati, {} nuove regole",
+                    "   ✓ AI: {} examined, {} categorized, {} new rules",
+                    o.examined,
+                    o.categorized,
+                    o.rules_created.len()
+                )
             ),
             Ok(None) => {}
-            Err(e) => println!("   ✗ AI: {} (riprovo al prossimo sync)", e.chain()),
+            Err(e) => println!(
+                "{}",
+                tr!(
+                    "   ✗ AI: {} (riprovo al prossimo sync)",
+                    "   ✗ AI: {} (will retry at the next sync)",
+                    e.chain()
+                )
+            ),
         }
     }
 
     // 3. AI clients
     println!();
     if ask(
-        "3. Registrare fine nei client AI trovati (Claude Code, Codex, Claude Desktop)?",
+        &tr!(
+            "3. Registrare fine nei client AI trovati (Claude Code, Codex, Claude Desktop)?",
+            "3. Register fine in the AI clients found (Claude Code, Codex, Claude Desktop)?"
+        ),
         yes,
     ) {
         for line in register_clients(&exe) {
@@ -198,9 +282,11 @@ pub async fn init(paths: &Paths, config: &mut Config, yes: bool) -> Result<()> {
     // 4. Schedule + notifications
     println!();
     let notify = ask(
-        &format!(
+        &tr!(
             "4. Notifica giornaliera sul telefono alle {:02}:{:02} (app gratuita ntfy)?",
-            NOTIFY_TIME.0, NOTIFY_TIME.1
+            "4. Daily notification on your phone at {:02}:{:02} (free ntfy app)?",
+            NOTIFY_TIME.0,
+            NOTIFY_TIME.1
         ),
         yes,
     );
@@ -209,30 +295,56 @@ pub async fn init(paths: &Paths, config: &mut Config, yes: bool) -> Result<()> {
         config.save(paths)?;
     }
     match install_schedule(paths, &exe, notify, true) {
-        Ok(msg) => println!("   Pianificato: {msg}."),
-        Err(e) => println!("   Pianificazione non installata: {e:#}"),
+        Ok(msg) => println!("{}", tr!("   Pianificato: {msg}.", "   Scheduled: {msg}.")),
+        Err(e) => println!(
+            "{}",
+            tr!(
+                "   Pianificazione non installata: {e:#}",
+                "   Schedule not installed: {e:#}"
+            )
+        ),
     }
     if let (true, Some(n)) = (notify, &config.ntfy) {
-        println!("   Installa l'app ntfy e iscriviti a: {}", n.url);
-        println!("   (il nome del topic è la tua chiave: non condividerlo)");
+        println!(
+            "{}",
+            tr!(
+                "   Installa l'app ntfy e iscriviti a: {}\n   (il nome del topic è la tua chiave: non condividerlo)",
+                "   Install the ntfy app and subscribe to: {}\n   (the topic name is your key: do not share it)",
+                n.url
+            )
+        );
     }
 
     if sync_failures > 0 {
         let one = sync_failures == 1;
+        let msg = match (fine::i18n::is_en(), one) {
+            (true, true) => "1 account was NOT synced".to_owned(),
+            (true, false) => format!("{sync_failures} accounts were NOT synced"),
+            (false, true) => "1 conto NON sincronizzato".to_owned(),
+            (false, false) => format!("{sync_failures} conti NON sincronizzati"),
+        };
         println!(
-            "\nConfigurazione completata, ma {sync_failures} {} NON sincronizzat{}: i dati sono incompleti.",
-            if one { "conto" } else { "conti" },
-            if one { "o" } else { "i" }
+            "\n{}",
+            tr!(
+                "Configurazione completata, ma {msg}: i dati sono incompleti.\nDettagli con `fine status`; riprova con `fine sync` (o attendi la prossima sincronizzazione automatica).",
+                "Setup complete, but {msg}: the data is incomplete.\nDetails with `fine status`; retry with `fine sync` (or wait for the next automatic sync)."
+            )
         );
-        println!(
-            "Dettagli con `fine status`; riprova con `fine sync` (o attendi la prossima sincronizzazione automatica)."
+        bail!(
+            "{}",
+            tr!(
+                "sincronizzazione non riuscita per {sync_failures} conti",
+                "sync failed for {sync_failures} accounts"
+            )
         );
-        bail!("sincronizzazione non riuscita per {sync_failures} conti");
     }
-    println!("\nFatto! Prova:");
-    println!("   fine status        quanto puoi spendere");
-    println!("   fine serve         dashboard su http://127.0.0.1:7878");
-    println!("   e chiedi a Claude: \"aiutami a impostare il piano mensile\"");
+    println!(
+        "\n{}",
+        tr!(
+            "Fatto! Prova:\n   fine status        quanto puoi spendere\n   fine serve         dashboard su http://127.0.0.1:7878\n   e chiedi a Claude: \"aiutami a impostare il piano mensile\"",
+            "Done! Try:\n   fine status        what you can spend\n   fine serve         dashboard at http://127.0.0.1:7878\n   and ask Claude: \"help me set up my monthly plan\""
+        )
+    );
     Ok(())
 }
 

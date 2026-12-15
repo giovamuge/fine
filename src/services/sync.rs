@@ -238,13 +238,23 @@ pub async fn sync_if_stale(store: &mut Store, eb: Option<&EnableBankingConfig>) 
         match is_stale(store) {
             Ok(true) => return Some(sync_now(store, eb).await),
             Ok(false) => {}
-            Err(e) => return Some(format!("controllo sincronizzazione fallito: {}", e.chain())),
+            Err(e) => {
+                return Some(tr!(
+                    "controllo sincronizzazione fallito: {}",
+                    "checking the last sync failed: {}",
+                    e.chain()
+                ));
+            }
         }
     }
     match rates::update(store, &RatesClient::default()).await {
         Ok(0) => None,
-        Ok(n) => Some(format!("cambi aggiornati: {n}")),
-        Err(e) => Some(format!("cambi non aggiornati: {}", e.chain())),
+        Ok(n) => Some(tr!("cambi aggiornati: {n}", "exchange rates updated: {n}")),
+        Err(e) => Some(tr!(
+            "cambi non aggiornati: {}",
+            "exchange rates not updated: {}",
+            e.chain()
+        )),
     }
 }
 
@@ -257,19 +267,30 @@ async fn sync_now(store: &mut Store, eb: &EnableBankingConfig) -> String {
         Ok(r) => {
             let (new, errors) = (r.inserted(), r.errors());
             let mut msg = if errors.is_empty() {
-                format!("sincronizzato: {new} nuove transazioni")
+                tr!(
+                    "sincronizzato: {new} nuove transazioni",
+                    "synced: {new} new transactions"
+                )
             } else {
-                format!(
+                tr!(
                     "sincronizzazione parziale ({new} nuove); errori: {}",
+                    "partial sync ({new} new); errors: {}",
                     errors.join("; ")
                 )
             };
             if let Some(e) = r.rates_error {
-                msg.push_str(&format!("; cambi non aggiornati: {e}"));
+                msg.push_str(&tr!(
+                    "; cambi non aggiornati: {e}",
+                    "; exchange rates not updated: {e}"
+                ));
             }
             msg
         }
-        Err(e) => format!("sincronizzazione non riuscita: {}", e.chain()),
+        Err(e) => tr!(
+            "sincronizzazione non riuscita: {}",
+            "sync failed: {}",
+            e.chain()
+        ),
     }
 }
 

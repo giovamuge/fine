@@ -217,7 +217,12 @@ impl Db<'_> {
             [id],
             |r| r.get(0),
         )?
-        .ok_or_else(|| Error::not_found(format!("transazione {id} inesistente")))
+        .ok_or_else(|| {
+            Error::not_found(tr!(
+                "transazione {id} inesistente",
+                "transaction {id} does not exist"
+            ))
+        })
     }
 
     pub fn amount_of(&self, id: i64) -> Result<Money> {
@@ -226,7 +231,12 @@ impl Db<'_> {
             [id],
             |r| r.get(0),
         )?
-        .ok_or_else(|| Error::not_found(format!("transazione {id} inesistente")))
+        .ok_or_else(|| {
+            Error::not_found(tr!(
+                "transazione {id} inesistente",
+                "transaction {id} does not exist"
+            ))
+        })
     }
 
     /// Returns the number of rows changed (0 or 1).

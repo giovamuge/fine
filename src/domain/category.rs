@@ -8,6 +8,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::error::{Error, Result};
+use crate::tr;
 
 // The kind of a category. Transfers between own accounts and savings are never "spending".
 // (No doc comment: it would change the JSON schema the MCP clients see.)
@@ -47,9 +48,10 @@ impl FromStr for CategoryKind {
             "income" => Ok(Self::Income),
             "transfer" => Ok(Self::Transfer),
             "saving" => Ok(Self::Saving),
-            _ => Err(Error::invalid(
+            _ => Err(Error::invalid(tr!(
                 "tipo non valido: usa expense, income, transfer o saving",
-            )),
+                "invalid kind: use expense, income, transfer or saving"
+            ))),
         }
     }
 }
@@ -82,7 +84,11 @@ pub fn clean_color(color: &str) -> Result<Option<String>> {
         return Ok(None);
     }
     if !COLORS.contains(&color) {
-        crate::invalid!("colore non valido: usa uno tra {}", COLORS.join(", "));
+        crate::invalid!(
+            "colore non valido: usa uno tra {}",
+            "invalid color: use one of {}",
+            COLORS.join(", ")
+        );
     }
     Ok(Some(color.to_owned()))
 }
@@ -91,15 +97,19 @@ pub fn clean_color(color: &str) -> Result<Option<String>> {
 pub fn clean_icon(icon: &str) -> Result<Option<String>> {
     let icon = icon.trim();
     if icon.chars().count() > 8 {
-        crate::invalid!("icona troppo lunga: usa un'emoji");
+        crate::invalid!(
+            "icona troppo lunga: usa un'emoji",
+            "icon too long: use an emoji"
+        );
     }
     Ok((!icon.is_empty()).then(|| icon.to_owned()))
 }
 
 /// The error for a category name that does not exist.
 pub fn not_found(name: &str) -> Error {
-    Error::not_found(format!(
-        "categoria inesistente: {name:?} (usa list_categories o crea la categoria)"
+    Error::not_found(tr!(
+        "categoria inesistente: {name:?} (usa list_categories o crea la categoria)",
+        "unknown category: {name:?} (use list_categories or create the category)"
     ))
 }
 
@@ -107,7 +117,7 @@ pub fn not_found(name: &str) -> Error {
 pub fn clean_name(name: &str) -> Result<&str> {
     let name = name.trim();
     if name.is_empty() {
-        crate::invalid!("nome categoria vuoto");
+        crate::invalid!("nome categoria vuoto", "empty category name");
     }
     Ok(name)
 }

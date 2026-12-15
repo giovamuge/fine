@@ -1,21 +1,34 @@
 //! Interactive questions on the terminal.
 
 use std::io::{BufRead, Write};
+
 use std::process::Command;
+
+use fine::tr;
+
+/// The "yes" default hint and answer in the current language.
+fn yes_no(default_yes: bool) -> &'static str {
+    match (fine::i18n::is_en(), default_yes) {
+        (true, true) => "[Y/n]",
+        (true, false) => "[y/N]",
+        (false, true) => "[S/n]",
+        (false, false) => "[s/N]",
+    }
+}
 
 pub fn ask(question: &str, yes: bool) -> bool {
     if yes {
-        println!("{question} [S/n] s");
+        println!("{question} {} {}", yes_no(true), tr!("s", "y"));
         return true;
     }
-    let answer = prompt(&format!("{question} [S/n] "));
+    let answer = prompt(&format!("{question} {} ", yes_no(true)));
     !matches!(answer.trim().to_lowercase().as_str(), "n" | "no")
 }
 
 /// Question whose default answer is "no".
 pub fn ask_no(question: &str) -> bool {
     matches!(
-        prompt(&format!("{question} [s/N] "))
+        prompt(&format!("{question} {} ", yes_no(false)))
             .trim()
             .to_lowercase()
             .as_str(),
@@ -41,6 +54,9 @@ pub fn open_browser(url: &str) {
         Command::new("xdg-open").arg(url).status()
     };
     if cmd.is_err() {
-        eprintln!("(apri il link manualmente)");
+        eprintln!(
+            "{}",
+            tr!("(apri il link manualmente)", "(open the link manually)")
+        );
     }
 }

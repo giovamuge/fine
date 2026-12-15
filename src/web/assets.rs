@@ -1,6 +1,8 @@
 //! The frontend built by build.rs (React + Vite), embedded in the binary.
 
 use axum::Json;
+
+use crate::tr;
 use axum::http::{HeaderValue, StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
 
@@ -32,7 +34,7 @@ pub(super) async fn static_file(uri: Uri) -> Response {
     if path.starts_with("api/") || path == "api" {
         return (
             StatusCode::NOT_FOUND,
-            Json(serde_json::json!({ "error": "endpoint inesistente" })),
+            Json(serde_json::json!({ "error": tr!("endpoint inesistente", "unknown endpoint") })),
         )
             .into_response();
     }
@@ -43,11 +45,17 @@ pub(super) async fn static_file(uri: Uri) -> Response {
             if path.starts_with("assets/")
                 || path.rsplit('/').next().is_some_and(|n| n.contains('.'))
             {
-                return (StatusCode::NOT_FOUND, "non trovato").into_response();
+                return (StatusCode::NOT_FOUND, tr!("non trovato", "not found")).into_response();
             }
             match Assets::get("index.html") {
                 Some(f) => ("index.html", f),
-                None => return (StatusCode::NOT_FOUND, "dashboard non compilata").into_response(),
+                None => {
+                    return (
+                        StatusCode::NOT_FOUND,
+                        tr!("dashboard non compilata", "dashboard not built"),
+                    )
+                        .into_response();
+                }
             }
         }
     };

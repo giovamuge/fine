@@ -11,6 +11,7 @@ use tokio::io::AsyncWriteExt;
 use tokio::process::Command;
 
 use crate::error::{Error, Result};
+use crate::tr;
 
 const TIMEOUT: Duration = Duration::from_secs(300);
 
@@ -61,8 +62,12 @@ impl Backend {
                     input,
                 )
                 .await?;
-                let v: Value = serde_json::from_str(&out)
-                    .map_err(|e| Error::Ai(format!("risposta di Claude non valida: {e}")))?;
+                let v: Value = serde_json::from_str(&out).map_err(|e| {
+                    Error::Ai(tr!(
+                        "risposta di Claude non valida: {e}",
+                        "invalid answer from Claude: {e}"
+                    ))
+                })?;
                 if v["is_error"].as_bool() == Some(true) {
                     return Err(Error::Ai(format!(
                         "Claude: {}",
@@ -70,8 +75,9 @@ impl Backend {
                     )));
                 }
                 serde_json::from_value(v["structured_output"].clone()).map_err(|e| {
-                    Error::Ai(format!(
-                        "Claude non ha restituito il formato richiesto: {e}"
+                    Error::Ai(tr!(
+                        "Claude non ha restituito il formato richiesto: {e}",
+                        "Claude did not return the requested format: {e}"
                     ))
                 })
             }
@@ -97,10 +103,17 @@ impl Backend {
                     input,
                 )
                 .await?;
-                let text = std::fs::read_to_string(&answer_file)
-                    .map_err(|e| Error::Ai(format!("Codex non ha prodotto una risposta: {e}")))?;
+                let text = std::fs::read_to_string(&answer_file).map_err(|e| {
+                    Error::Ai(tr!(
+                        "Codex non ha prodotto una risposta: {e}",
+                        "Codex produced no answer: {e}"
+                    ))
+                })?;
                 serde_json::from_str(&text).map_err(|e| {
-                    Error::Ai(format!("Codex non ha restituito il formato richiesto: {e}"))
+                    Error::Ai(tr!(
+                        "Codex non ha restituito il formato richiesto: {e}",
+                        "Codex did not return the requested format: {e}"
+                    ))
                 })
             }
         }
@@ -122,16 +135,26 @@ async fn run(cmd: &mut Command, input: &str) -> Result<String> {
         .stderr(Stdio::piped())
         .kill_on_drop(true)
         .spawn()
-        .map_err(|e| Error::Ai(format!("avvio del client AI: {e}")))?;
+        .map_err(|e| {
+            Error::Ai(tr!(
+                "avvio del client AI: {e}",
+                "starting the AI client: {e}"
+            ))
+        })?;
     let mut stdin = child
         .stdin
         .take()
-        .ok_or_else(|| Error::Ai("stdin del client AI".into()))?;
+        .ok_or_else(|| Error::Ai(tr!("stdin del client AI", "AI client stdin")))?;
     stdin.write_all(input.as_bytes()).await?;
     drop(stdin);
     let out = tokio::time::timeout(TIMEOUT, child.wait_with_output())
         .await
-        .map_err(|_| Error::Ai("il client AI non ha risposto entro 5 minuti".into()))??;
+        .map_err(|_| {
+            Error::Ai(tr!(
+                "il client AI non ha risposto entro 5 minuti",
+                "the AI client did not answer within 5 minutes"
+            ))
+        })??;
     if !out.status.success() {
         let err = String::from_utf8_lossy(&out.stderr);
         let msg = if err.trim().is_empty() {
@@ -139,8 +162,9 @@ async fn run(cmd: &mut Command, input: &str) -> Result<String> {
         } else {
             err
         };
-        return Err(Error::Ai(format!(
+        return Err(Error::Ai(tr!(
             "il client AI ha restituito un errore: {}",
+            "the AI client returned an error: {}",
             msg.trim()
         )));
     }

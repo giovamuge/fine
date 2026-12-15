@@ -17,10 +17,13 @@ pub fn normalize(name: &str) -> Result<String> {
         .collect::<Vec<_>>()
         .join("-");
     if n.is_empty() {
-        crate::invalid!("tag vuoto");
+        crate::invalid!("tag vuoto", "empty tag");
     }
     if n.contains(',') {
-        crate::invalid!("un tag non può contenere virgole: {name:?}");
+        crate::invalid!(
+            "un tag non può contenere virgole: {name:?}",
+            "a tag cannot contain commas: {name:?}"
+        );
     }
     if n.chars().count() > MAX_LEN {
         crate::invalid!("tag troppo lungo (max {MAX_LEN} caratteri): {name:?}");

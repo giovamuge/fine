@@ -8,6 +8,7 @@ use crate::domain::Money;
 use crate::domain::calendar::Cadence;
 use crate::domain::planned::{Planned, PlannedKind};
 use crate::error::{Error, Result};
+use crate::tr;
 
 /// A validated planned item to store.
 #[derive(Debug)]
@@ -58,8 +59,9 @@ impl Db<'_> {
 
     pub fn delete_planned(&self, name: &str) -> Result<()> {
         if self.exec("DELETE FROM planned WHERE name = ?1", [name.trim()])? == 0 {
-            return Err(Error::not_found(format!(
-                "spesa prevista inesistente: {name:?}"
+            return Err(Error::not_found(tr!(
+                "spesa prevista inesistente: {name:?}",
+                "unknown planned item: {name:?}"
             )));
         }
         Ok(())

@@ -8,6 +8,7 @@ use crate::domain::rules::{PatternRule, best_match};
 use crate::domain::text;
 use crate::domain::transaction::CategorizedBy;
 use crate::error::{Error, Result};
+use crate::tr;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct RuleView {
@@ -86,7 +87,10 @@ impl Db<'_> {
 
     pub fn delete_rule(&self, id: i64) -> Result<()> {
         if self.exec("DELETE FROM rules WHERE id = ?1", [id])? == 0 {
-            return Err(Error::not_found(format!("regola {id} inesistente")));
+            return Err(Error::not_found(tr!(
+                "regola {id} inesistente",
+                "rule {id} does not exist"
+            )));
         }
         Ok(())
     }

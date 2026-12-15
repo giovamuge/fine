@@ -104,7 +104,10 @@ pub fn delete(store: &mut Store, name: &str, move_to: Option<&str>) -> Result<De
             Some(m) => {
                 let t = db.category_id(m)?;
                 if t == id {
-                    crate::invalid!("non puoi spostare i movimenti nella stessa categoria");
+                    crate::invalid!(
+                        "non puoi spostare i movimenti nella stessa categoria",
+                        "cannot move transactions into the same category"
+                    );
                 }
                 Some((t, db.category_name(t)?))
             }
@@ -144,7 +147,7 @@ pub fn categorize(
     pattern: Option<&str>,
 ) -> Result<CategorizeOutcome> {
     if ids.is_empty() {
-        crate::invalid!("nessuna transazione indicata");
+        crate::invalid!("nessuna transazione indicata", "no transactions given");
     }
     store.write(|db| {
         let category_id = db.category_id(category)?;

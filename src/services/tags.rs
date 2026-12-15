@@ -26,10 +26,10 @@ pub fn tag(
     pattern: Option<&str>,
 ) -> Result<TagOutcome> {
     if ids.is_empty() {
-        crate::invalid!("nessuna transazione indicata");
+        crate::invalid!("nessuna transazione indicata", "no transactions given");
     }
     if tags.is_empty() {
-        crate::invalid!("nessun tag indicato");
+        crate::invalid!("nessun tag indicato", "no tags given");
     }
     let names = tags
         .iter()

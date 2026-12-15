@@ -34,7 +34,10 @@ pub fn learnable_pattern(given: Option<&str>, merchant: Option<String>) -> crate
         None => merchant.unwrap_or_default(),
     };
     if text::significant_chars(&p) < 3 {
-        crate::invalid!("pattern troppo corto per una regola: {p:?}");
+        crate::invalid!(
+            "pattern troppo corto per una regola: {p:?}",
+            "pattern too short for a rule: {p:?}"
+        );
     }
     Ok(p)
 }

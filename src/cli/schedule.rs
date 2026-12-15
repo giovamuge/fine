@@ -2,12 +2,14 @@
 //! with launchd on macOS and cron elsewhere.
 
 use std::io::Write;
+
 use std::path::Path;
 use std::process::Command;
 
 use anyhow::{Context, Result, bail};
 
 use fine::config::Paths;
+use fine::tr;
 
 /// Hours at which `fine sync` runs: every 6h covers the whole day within the PSD2 limit.
 pub const SYNC_HOURS: [u32; 4] = [1, 7, 13, 19];
@@ -171,17 +173,28 @@ pub fn install_schedule(
             .map(|h| format!("{h:02}:{SYNC_MINUTE:02}"))
             .collect::<Vec<_>>()
             .join(", ");
+        let (h, m) = NOTIFY_TIME;
         Ok(format!(
-            "launchd: sync alle {hours} ogni giorno{}{}",
+            "{}{}{}",
+            tr!(
+                "launchd: sync alle {hours} ogni giorno",
+                "launchd: sync at {hours} every day"
+            ),
             if notify {
-                format!(", notifica alle {:02}:{:02}", NOTIFY_TIME.0, NOTIFY_TIME.1)
+                tr!(
+                    ", notifica alle {h:02}:{m:02}",
+                    ", notification at {h:02}:{m:02}"
+                )
             } else {
                 String::new()
             },
             if dashboard {
-                ", dashboard sempre attiva su http://127.0.0.1:7878"
+                tr!(
+                    ", dashboard sempre attiva su http://127.0.0.1:7878",
+                    ", dashboard always on at http://127.0.0.1:7878"
+                )
             } else {
-                ""
+                String::new()
             }
         ))
     } else if cfg!(unix) {
@@ -207,12 +220,25 @@ pub fn install_schedule(
             ));
         }
         if !write_crontab(&lines)? {
-            bail!("installazione crontab non riuscita");
+            bail!(
+                "{}",
+                tr!(
+                    "installazione crontab non riuscita",
+                    "installing the crontab failed"
+                )
+            );
         }
-        Ok(format!("cron: sync alle ore {hours}:{SYNC_MINUTE:02}"))
+        Ok(tr!(
+            "cron: sync alle ore {hours}:{SYNC_MINUTE:02}",
+            "cron: sync at hours {hours}:{SYNC_MINUTE:02}"
+        ))
     } else {
         bail!(
-            "pianificazione automatica non supportata su questo sistema: usa l'Utilità di pianificazione con `fine sync` ogni 6 ore"
+            "{}",
+            tr!(
+                "pianificazione automatica non supportata su questo sistema: usa l'Utilità di pianificazione con `fine sync` ogni 6 ore",
+                "automatic scheduling is not supported on this system: use Task Scheduler to run `fine sync` every 6 hours"
+            )
         )
     }
 }

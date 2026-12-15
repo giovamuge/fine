@@ -121,6 +121,8 @@ args = ["mcp"]
 
 **Avvisi**: budget sforati o spesi troppo in fretta, spese annuali in arrivo, nuovi abbonamenti, spese insolite, consenso in scadenza, sincronizzazione fallita.
 
+I messaggi (CLI, notifiche, MCP) sono in inglese; per l'italiano imposta `language = "it"` in `~/.fine/config.toml` oppure `FINE_LANG=it`. La dashboard segue la lingua del browser.
+
 ## Dashboard
 
 ```sh

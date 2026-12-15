@@ -3,16 +3,18 @@ use std::path::PathBuf;
 
 use reqwest::StatusCode;
 
+use crate::tr;
+
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    #[error("lettura chiave privata {}: {cause}", path.display())]
+    #[error("{}", tr!("lettura chiave privata {}: {}", "reading private key {}: {}", .path.display(), .cause))]
     KeyRead {
         path: PathBuf,
         cause: std::io::Error,
     },
-    #[error("chiave privata RSA non valida (serve PEM): {0}")]
+    #[error("{}", tr!("chiave privata RSA non valida (serve PEM): {}", "invalid RSA private key (PEM needed): {}", .0))]
     KeyInvalid(jsonwebtoken::errors::Error),
-    #[error("firma della richiesta: {0}")]
+    #[error("{}", tr!("firma della richiesta: {}", "signing the request: {}", .0))]
     Jwt(jsonwebtoken::errors::Error),
     /// The bank (through Enable Banking) answered with an error: this used a PSD2 access.
     #[error("{0}")]
@@ -20,12 +22,12 @@ pub enum Error {
     /// No answer at all (network, DNS, TLS): no PSD2 access was used.
     #[error(transparent)]
     Http(#[from] reqwest::Error),
-    #[error("risposta Enable Banking inattesa: {snippet}: {cause}")]
+    #[error("{}", tr!("risposta Enable Banking inattesa: {}: {}", "unexpected Enable Banking answer: {}: {}", .snippet, .cause))]
     Decode {
         snippet: String,
         cause: serde_json::Error,
     },
-    #[error("nessun redirect URL registrato nell'applicazione Enable Banking")]
+    #[error("{}", tr!("nessun redirect URL registrato nell'applicazione Enable Banking", "no redirect URL registered in the Enable Banking application"))]
     NoRedirectUrl,
 }
 
@@ -55,18 +57,25 @@ pub const API_ERROR_PREFIX: &str = "Enable Banking ";
 
 impl fmt::Display for ApiError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let body = self.body.to_lowercase();
         let hint = match self.status.as_u16() {
-            _ if self.body.contains("ASPSP_TIMEOUT") => {
-                " — la banca non risponde a Enable Banking: problema temporaneo lato banca, riprova più tardi"
-            }
-            401 | 403 | 410 if self.body.to_lowercase().contains("not active") => {
-                " — l'applicazione Enable Banking non è attiva: collega i tuoi conti nel portale"
-            }
-            401 | 403 | 410 => " — consenso scaduto o revocato? Riesegui `fine connect`",
-            429 => {
-                " — limite di richieste raggiunto (PSD2: max ~4 letture/giorno senza la tua presenza)"
-            }
-            _ => "",
+            _ if self.body.contains("ASPSP_TIMEOUT") => tr!(
+                " — la banca non risponde a Enable Banking: problema temporaneo lato banca, riprova più tardi",
+                " — the bank is not answering Enable Banking: a temporary problem at the bank, try again later"
+            ),
+            401 | 403 | 410 if body.contains("not active") => tr!(
+                " — l'applicazione Enable Banking non è attiva: collega i tuoi conti nel portale",
+                " — the Enable Banking application is not active: link your accounts in the portal"
+            ),
+            401 | 403 | 410 => tr!(
+                " — consenso scaduto o revocato? Riesegui `fine connect`",
+                " — consent expired or revoked? Run `fine connect` again"
+            ),
+            429 => tr!(
+                " — limite di richieste raggiunto (PSD2: max ~4 letture/giorno senza la tua presenza)",
+                " — request limit reached (PSD2: at most ~4 reads a day without you present)"
+            ),
+            _ => String::new(),
         };
         write!(f, "{API_ERROR_PREFIX}{}: {}{hint}", self.status, self.body)
     }

@@ -8,6 +8,7 @@ use super::fx::tx_base_cents_sql;
 use crate::domain::rules::PatternRule;
 use crate::domain::{Money, text};
 use crate::error::{Error, Result};
+use crate::tr;
 
 /// Setting: transactions with an id above this have not been through the tag rules yet.
 const TAG_RULES_APPLIED_UP_TO: &str = "tag_rules_applied_up_to";
@@ -146,7 +147,10 @@ impl Db<'_> {
     /// Delete a tag (by normalized name) everywhere, with its rules.
     pub fn delete_tag(&self, name: &str) -> Result<()> {
         if self.exec("DELETE FROM tags WHERE name = ?1", [name])? == 0 {
-            return Err(Error::not_found(format!("tag {name:?} inesistente")));
+            return Err(Error::not_found(tr!(
+                "tag {name:?} inesistente",
+                "tag {name:?} does not exist"
+            )));
         }
         Ok(())
     }

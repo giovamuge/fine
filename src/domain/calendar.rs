@@ -7,6 +7,7 @@ use rusqlite::types::{FromSql, FromSqlError, FromSqlResult, ToSql, ToSqlOutput, 
 use serde::Serialize;
 
 use crate::error::{Error, Result};
+use crate::tr;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -62,7 +63,10 @@ impl FromStr for Cadence {
             "week" => Ok(Self::Week),
             "month" => Ok(Self::Month),
             "year" => Ok(Self::Year),
-            _ => Err(Error::invalid("cadence non valida: usa week, month o year")),
+            _ => Err(Error::invalid(tr!(
+                "cadence non valida: usa week, month o year",
+                "invalid cadence: use week, month or year"
+            ))),
         }
     }
 }
@@ -101,14 +105,22 @@ pub fn days_between(from: NaiveDate, to: NaiveDate) -> i64 {
 
 /// A date typed by a person or a client: YYYY-MM-DD.
 pub fn parse_date(s: &str) -> Result<NaiveDate> {
-    NaiveDate::parse_from_str(s, "%Y-%m-%d")
-        .map_err(|_| Error::invalid(format!("data non valida (usa YYYY-MM-DD): {s:?}")))
+    NaiveDate::parse_from_str(s, "%Y-%m-%d").map_err(|_| {
+        Error::invalid(tr!(
+            "data non valida (usa YYYY-MM-DD): {s:?}",
+            "invalid date (use YYYY-MM-DD): {s:?}"
+        ))
+    })
 }
 
 /// A month typed by a person or a client (YYYY-MM), as its first day.
 pub fn parse_month(s: &str) -> Result<NaiveDate> {
-    NaiveDate::parse_from_str(&format!("{s}-01"), "%Y-%m-%d")
-        .map_err(|_| Error::invalid(format!("mese non valido (usa YYYY-MM): {s:?}")))
+    NaiveDate::parse_from_str(&format!("{s}-01"), "%Y-%m-%d").map_err(|_| {
+        Error::invalid(tr!(
+            "mese non valido (usa YYYY-MM): {s:?}",
+            "invalid month (use YYYY-MM): {s:?}"
+        ))
+    })
 }
 
 /// Calendar months from `from` to `to` (0 if `to` is in the same month or earlier).

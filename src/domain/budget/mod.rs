@@ -222,24 +222,37 @@ impl Budget {
         self.period.validate()?;
         if self.rollover != Rollover::None {
             if self.goal != Goal::MaxSpend {
-                crate::invalid!("il riporto vale solo per i budget di spesa (goal max_spend)");
+                crate::invalid!(
+                    "il riporto vale solo per i budget di spesa (goal max_spend)",
+                    "rollover only applies to spending budgets (goal max_spend)"
+                );
             }
             if !self.period.is_recurring() {
                 crate::invalid!(
-                    "il riporto vale solo per periodi che si ripetono (week, month, quarter, year)"
+                    "il riporto vale solo per periodi che si ripetono (week, month, quarter, year)",
+                    "rollover only applies to repeating periods (week, month, quarter, year)"
                 );
             }
         }
         if let Some(cap) = self.rollover_cap
             && (!cap.is_finite() || cap <= 0.0)
         {
-            crate::invalid!("rollover_cap deve essere maggiore di zero");
+            crate::invalid!(
+                "rollover_cap deve essere maggiore di zero",
+                "rollover_cap must be greater than zero"
+            );
         }
         if self.reserve && self.goal != Goal::MaxSpend {
-            crate::invalid!("reserve vale solo per i budget di spesa (goal max_spend)");
+            crate::invalid!(
+                "reserve vale solo per i budget di spesa (goal max_spend)",
+                "reserve only applies to spending budgets (goal max_spend)"
+            );
         }
         if self.alerts.iter().any(|a| !(1..=500).contains(a)) {
-            crate::invalid!("le soglie di avviso sono percentuali tra 1 e 500");
+            crate::invalid!(
+                "le soglie di avviso sono percentuali tra 1 e 500",
+                "alert thresholds are percentages between 1 and 500"
+            );
         }
         self.alerts.sort_unstable();
         self.alerts.dedup();

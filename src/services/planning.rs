@@ -37,7 +37,10 @@ pub fn upsert(store: &mut Store, p: &PlannedInput) -> Result<()> {
     let cadence: Cadence = p.cadence.parse()?;
     let amount = Money::from_eur(p.amount)?;
     if !amount.is_positive() {
-        crate::invalid!("l'importo deve essere positivo");
+        crate::invalid!(
+            "l'importo deve essere positivo",
+            "the amount must be positive"
+        );
     }
     let next_due = parse_date(&p.next_due)?;
     let db = store.db();
@@ -74,10 +77,16 @@ pub fn amortize(store: &mut Store, transaction_id: i64, months: i64) -> Result<(
         return db.clear_amortization(transaction_id);
     }
     if !(2..=120).contains(&months) {
-        crate::invalid!("mesi non validi: da 2 a 120");
+        crate::invalid!(
+            "mesi non validi: da 2 a 120",
+            "invalid months: from 2 to 120"
+        );
     }
     if !amount.is_negative() {
-        crate::invalid!("si possono ammortizzare solo le uscite");
+        crate::invalid!(
+            "si possono ammortizzare solo le uscite",
+            "only outgoing payments can be amortized"
+        );
     }
     db.set_amortization(transaction_id, months)
 }

@@ -23,6 +23,7 @@ use crate::error::Result;
 use crate::services::planning::PlannedInput;
 use crate::services::{budgets, categories, planning, reports, sync, tags};
 use crate::storage::SearchParams;
+use crate::tr;
 
 const INSTRUCTIONS: &str = "fine: personal finance over the user's own bank data (Enable Banking, read-only) stored locally.
 Amounts are in euro; negative = money out. Foreign-currency transactions count at the ECB rate of their day:
@@ -50,7 +51,11 @@ pub struct FineServer {
 fn reply<T: Serialize>(r: Result<T>) -> CallToolResult {
     match r.and_then(|v| Ok(serde_json::to_string_pretty(&v)?)) {
         Ok(text) => CallToolResult::success(vec![ContentBlock::text(text)]),
-        Err(e) => CallToolResult::error(vec![ContentBlock::text(format!("Errore: {}", e.chain()))]),
+        Err(e) => CallToolResult::error(vec![ContentBlock::text(tr!(
+            "Errore: {}",
+            "Error: {}",
+            e.chain()
+        ))]),
     }
 }
 
@@ -417,7 +422,7 @@ impl FineServer {
     )]
     async fn weekly_review(&self) -> Vec<PromptMessage> {
         user(
-            "Fai la revisione settimanale delle mie finanze con fine: chiama `status`, poi `budget_status` e `monthly_summary`. Dimmi quanto posso ancora spendere questa settimana e nel mese, quali budget sono a rischio (proiezione a fine periodo), dove sto sforando e 2-3 azioni concrete per risparmiare. Sii breve.",
+            "Do the weekly review of my finances with fine: call `status`, then `budget_status` and `monthly_summary`. Tell me how much I can still spend this week and this month, which budgets are at risk (end-of-period projection), where I am overspending, and 2-3 concrete actions to save. Be brief. Answer in my language.",
         )
     }
 
@@ -427,7 +432,7 @@ impl FineServer {
     )]
     async fn categorize_pending(&self) -> Vec<PromptMessage> {
         user(
-            "Categorizza le transazioni in sospeso con fine: usa `list_uncategorized` e `list_categories`, raggruppa per esercente e chiama `categorize` con un pattern breve e distintivo per creare regole. Se non sei sicuro di una transazione, chiedimelo invece di indovinare. Alla fine riassumi cosa hai fatto.",
+            "Categorize the pending transactions with fine: use `list_uncategorized` and `list_categories`, group them by merchant and call `categorize` with a short, distinctive pattern to create rules. If you are unsure about a transaction, ask me instead of guessing. At the end, summarize what you did. Answer in my language.",
         )
     }
 
@@ -437,7 +442,7 @@ impl FineServer {
     )]
     async fn monthly_plan(&self) -> Vec<PromptMessage> {
         user(
-            "Aiutami a impostare il piano mensile con fine. Analizza `recurring`, `trend` e `list_planned`; proponi le entrate previste, le spese fisse, le spese annuali da accantonare, budget per le categorie principali e un obiettivo di risparmio realistico. Per i budget pensa anche oltre le singole categorie (gruppi di categorie, esclusioni per tag, esercenti, periodi che partono dal giorno dello stipendio, riporto) e verifica ogni regola con `preview_budget`. Chiedimi conferma prima di salvare con `upsert_planned`, `upsert_budget` e `set_savings_goal`.",
+            "Help me set up my monthly plan with fine. Analyze `recurring`, `trend` and `list_planned`; propose the expected income, fixed costs, annual expenses to set aside for, budgets for the main categories and a realistic savings goal. For budgets, think beyond single categories too (groups of categories, exclusions by tag, merchants, periods starting on payday, rollover) and check each rule with `preview_budget`. Ask me to confirm before saving with `upsert_planned`, `upsert_budget` and `set_savings_goal`. Answer in my language.",
         )
     }
 }

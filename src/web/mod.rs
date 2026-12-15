@@ -41,6 +41,7 @@ pub async fn serve(app: App, addr: SocketAddr) -> Result<()> {
     {
         crate::invalid!(
             "per ascoltare su {} serve una password di almeno {MIN_PASSWORD_LEN} caratteri: imposta [dashboard] password in config.toml",
+            "listening on {} needs a password of at least {MIN_PASSWORD_LEN} characters: set [dashboard] password in config.toml",
             addr.ip()
         );
     }

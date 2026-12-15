@@ -12,6 +12,7 @@ use crate::domain::Money;
 use crate::domain::assistant::AccountHealth;
 use crate::domain::balance::AccountLedger;
 use crate::error::{Error, Result};
+use crate::tr;
 
 #[derive(Debug, Serialize)]
 pub struct AccountView {
@@ -188,7 +189,10 @@ impl Db<'_> {
             params![uid, label],
         )? == 0
         {
-            return Err(Error::not_found("conto inesistente"));
+            return Err(Error::not_found(tr!(
+                "conto inesistente",
+                "unknown account"
+            )));
         }
         Ok(())
     }
@@ -203,7 +207,7 @@ impl Db<'_> {
                 [uid],
                 |r| r.get(0),
             )?
-            .ok_or_else(|| Error::not_found("conto inesistente"))?;
+            .ok_or_else(|| Error::not_found(tr!("conto inesistente", "unknown account")))?;
         let deleted = self.exec("DELETE FROM transactions WHERE account_uid = ?1", [uid])?;
         self.exec("DELETE FROM sync_log WHERE account_uid = ?1", [uid])?;
         self.exec("DELETE FROM accounts WHERE uid = ?1", [uid])?;
