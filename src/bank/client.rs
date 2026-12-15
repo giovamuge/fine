@@ -21,6 +21,9 @@ const TOKEN_TTL_SECS: i64 = 3600;
 const TOKEN_MARGIN_SECS: i64 = 60;
 /// Defensive bound on pagination (a bank that never stops paging).
 const MAX_PAGES: usize = 200;
+/// Enable Banking gives up on a slow bank after 60s and answers 408 `ASPSP_TIMEOUT`: wait a bit
+/// longer, so that explicit answer arrives instead of a bare client-side timeout.
+const HTTP_TIMEOUT: Duration = Duration::from_secs(90);
 
 #[derive(Serialize)]
 struct Claims<'a> {
@@ -79,7 +82,7 @@ impl Client {
 
     pub fn with_key(base: &str, app_id: &str, key: EncodingKey) -> Self {
         let http = reqwest::Client::builder()
-            .timeout(Duration::from_secs(60))
+            .timeout(HTTP_TIMEOUT)
             .user_agent(concat!("fine/", env!("FINE_VERSION")))
             .build()
             .expect("static HTTP client configuration");
