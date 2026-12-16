@@ -1,9 +1,11 @@
 //! Registering `fine mcp` in the AI clients found on this machine.
 
 use std::path::{Path, PathBuf};
+
 use std::process::Command;
 
 use anyhow::{Context, Result};
+use fine::tr;
 
 fn has_cmd(cmd: &str) -> bool {
     Command::new(cmd)
@@ -22,7 +24,10 @@ pub fn register_clients(exe: &Path) -> Vec<String> {
             .output()
             .is_ok_and(|o| o.status.success());
         if exists {
-            done.push("Claude Code: già registrato".into());
+            done.push(tr!(
+                "Claude Code: già registrato",
+                "Claude Code: already registered"
+            ));
         } else {
             let ok = Command::new("claude")
                 .args(["mcp", "add", "--scope", "user", "fine", "--", &exe_s, "mcp"])
@@ -31,9 +36,9 @@ pub fn register_clients(exe: &Path) -> Vec<String> {
             done.push(format!(
                 "Claude Code: {}",
                 if ok {
-                    "registrato"
+                    tr!("registrato", "registered")
                 } else {
-                    "errore nella registrazione"
+                    tr!("errore nella registrazione", "registration failed")
                 }
             ));
         }
@@ -44,7 +49,7 @@ pub fn register_clients(exe: &Path) -> Vec<String> {
             .output()
             .is_ok_and(|o| o.status.success());
         if exists {
-            done.push("Codex: già registrato".into());
+            done.push(tr!("Codex: già registrato", "Codex: already registered"));
         } else {
             let ok = Command::new("codex")
                 .args(["mcp", "add", "fine", "--", &exe_s, "mcp"])
@@ -53,18 +58,27 @@ pub fn register_clients(exe: &Path) -> Vec<String> {
             done.push(format!(
                 "Codex: {}",
                 if ok {
-                    "registrato"
+                    tr!("registrato", "registered")
                 } else {
-                    "errore nella registrazione"
+                    tr!("errore nella registrazione", "registration failed")
                 }
             ));
         }
     }
     if let Some(path) = claude_desktop_config() {
         match add_to_desktop_config(&path, &exe_s) {
-            Ok(true) => done.push("Claude Desktop: registrato (riavvia l'app)".into()),
-            Ok(false) => done.push("Claude Desktop: già registrato".into()),
-            Err(e) => done.push(format!("Claude Desktop: errore ({e:#})")),
+            Ok(true) => done.push(tr!(
+                "Claude Desktop: registrato (riavvia l'app)",
+                "Claude Desktop: registered (restart the app)"
+            )),
+            Ok(false) => done.push(tr!(
+                "Claude Desktop: già registrato",
+                "Claude Desktop: already registered"
+            )),
+            Err(e) => done.push(tr!(
+                "Claude Desktop: errore ({e:#})",
+                "Claude Desktop: error ({e:#})"
+            )),
         }
     }
     done
@@ -81,19 +95,28 @@ fn claude_desktop_config() -> Option<PathBuf> {
 /// Adds `mcpServers.fine` keeping everything else; writes a .bak copy first. Ok(false) if present.
 pub fn add_to_desktop_config(path: &Path, exe: &str) -> Result<bool> {
     let mut root: serde_json::Value = if path.exists() {
-        serde_json::from_slice(&std::fs::read(path)?)
-            .context("config di Claude Desktop non valida")?
+        serde_json::from_slice(&std::fs::read(path)?).with_context(|| {
+            tr!(
+                "config di Claude Desktop non valida",
+                "invalid Claude Desktop config"
+            )
+        })?
     } else {
         serde_json::json!({})
     };
     let servers = root
         .as_object_mut()
-        .context("config di Claude Desktop non è un oggetto JSON")?
+        .with_context(|| {
+            tr!(
+                "config di Claude Desktop non è un oggetto JSON",
+                "the Claude Desktop config is not a JSON object"
+            )
+        })?
         .entry("mcpServers")
         .or_insert_with(|| serde_json::json!({}));
     let servers = servers
         .as_object_mut()
-        .context("mcpServers non è un oggetto")?;
+        .with_context(|| tr!("mcpServers non è un oggetto", "mcpServers is not an object"))?;
     if servers.contains_key("fine") {
         return Ok(false);
     }

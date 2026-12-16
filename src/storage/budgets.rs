@@ -52,7 +52,12 @@ impl Db<'_> {
             .row("SELECT id FROM budgets WHERE name = ?1", [old], |r| {
                 r.get(0)
             })?
-            .ok_or_else(|| Error::not_found(format!("budget {old:?} non trovato")))?;
+            .ok_or_else(|| {
+                Error::not_found(tr!(
+                    "budget {old:?} non trovato",
+                    "budget {old:?} not found"
+                ))
+            })?;
         let clash: Option<i64> = self.row(
             "SELECT id FROM budgets WHERE name = ?1 AND id <> ?2",
             params![b.name, id],
@@ -86,7 +91,10 @@ impl Db<'_> {
 
     pub fn delete_budget(&self, name: &str) -> Result<()> {
         if self.exec("DELETE FROM budgets WHERE name = ?1", [name.trim()])? == 0 {
-            return Err(Error::not_found(format!("budget {name:?} non trovato")));
+            return Err(Error::not_found(tr!(
+                "budget {name:?} non trovato",
+                "budget {name:?} not found"
+            )));
         }
         Ok(())
     }

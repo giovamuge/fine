@@ -9,6 +9,7 @@ use axum::response::{IntoResponse, Response};
 use base64::Engine;
 
 use crate::i18n::Lang;
+use crate::tr;
 
 const CSP: &str = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; \
 img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; \
@@ -48,7 +49,7 @@ pub(super) async fn require_password(
         return (
             StatusCode::UNAUTHORIZED,
             [(header::WWW_AUTHENTICATE, "Basic realm=\"fine\"")],
-            "Autenticazione richiesta",
+            tr!("Autenticazione richiesta", "Authentication required"),
         )
             .into_response();
     }

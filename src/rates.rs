@@ -10,6 +10,7 @@ use serde::Deserialize;
 
 use crate::domain::BASE_CURRENCY;
 use crate::error::{Error, Result};
+use crate::tr;
 
 pub const DEFAULT_BASE_URL: &str = "https://api.frankfurter.dev/v1";
 
@@ -68,14 +69,18 @@ impl Client {
             // The whole period is after the last published day (e.g. today before 16:00 CET).
             StatusCode::NOT_FOUND => return Ok(vec![]),
             s if !s.is_success() => {
-                return Err(Error::Rates(format!(
-                    "il servizio dei cambi ha risposto {s}"
+                return Err(Error::Rates(tr!(
+                    "il servizio dei cambi ha risposto {s}",
+                    "the exchange-rate service answered {s}"
                 )));
             }
             _ => {}
         }
         let series: Series = resp.json().await.map_err(|e| {
-            Error::Rates(format!("risposta del servizio dei cambi non valida: {e}"))
+            Error::Rates(tr!(
+                "risposta del servizio dei cambi non valida: {e}",
+                "invalid answer from the exchange-rate service: {e}"
+            ))
         })?;
         Ok(series
             .rates

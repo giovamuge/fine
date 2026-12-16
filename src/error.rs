@@ -68,9 +68,13 @@ pub fn chain(e: &dyn std::error::Error) -> String {
     out
 }
 
-/// `return Err(Error::Invalid(format!(...)))` in one line, like `anyhow::bail!`.
+/// `return Err(Error::Invalid(...))` in one line, like `anyhow::bail!`. With two literals the
+/// message is bilingual, as in [`tr!`](crate::tr): `invalid!("Italian {x}", "English {x}")`.
 #[macro_export]
 macro_rules! invalid {
+    ($it:literal, $en:literal $(, $arg:expr)* $(,)?) => {
+        return Err($crate::error::Error::Invalid($crate::tr!($it, $en $(, $arg)*)))
+    };
     ($($arg:tt)*) => {
         return Err($crate::error::Error::Invalid(format!($($arg)*)))
     };

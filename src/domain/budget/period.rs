@@ -60,8 +60,12 @@ fn ymd(y: i32, m: u32, d: u32) -> NaiveDate {
 
 /// A date in a budget definition (YYYY-MM-DD).
 pub(super) fn parse_date(s: &str) -> Result<NaiveDate> {
-    NaiveDate::parse_from_str(s.trim(), "%Y-%m-%d")
-        .map_err(|_| Error::invalid(format!("data non valida {s:?}: usa il formato AAAA-MM-GG")))
+    NaiveDate::parse_from_str(s.trim(), "%Y-%m-%d").map_err(|_| {
+        Error::invalid(tr!(
+            "data non valida {s:?}: usa il formato AAAA-MM-GG",
+            "invalid date {s:?}: use the YYYY-MM-DD format"
+        ))
+    })
 }
 
 impl Period {
@@ -77,29 +81,41 @@ impl Period {
         match self {
             Self::Week { start_weekday } => {
                 if start_weekday.is_some_and(|d| !(1..=7).contains(&d)) {
-                    crate::invalid!("start_weekday va da 1 (lunedì) a 7 (domenica)");
+                    crate::invalid!(
+                        "start_weekday va da 1 (lunedì) a 7 (domenica)",
+                        "start_weekday goes from 1 (Monday) to 7 (Sunday)"
+                    );
                 }
             }
             Self::Month { start_day } => {
                 if start_day.is_some_and(|d| !(1..=28).contains(&d)) {
-                    crate::invalid!("start_day va da 1 a 28 (per i mesi corti)");
+                    crate::invalid!(
+                        "start_day va da 1 a 28 (per i mesi corti)",
+                        "start_day goes from 1 to 28 (for short months)"
+                    );
                 }
             }
             Self::Quarter => {}
             Self::Year { start_month } => {
                 if start_month.is_some_and(|m| !(1..=12).contains(&m)) {
-                    crate::invalid!("start_month va da 1 a 12");
+                    crate::invalid!("start_month va da 1 a 12", "start_month goes from 1 to 12");
                 }
             }
             Self::Rolling { days } => {
                 if !(1..=366).contains(days) {
-                    crate::invalid!("rolling: days va da 1 a 366");
+                    crate::invalid!(
+                        "rolling: days va da 1 a 366",
+                        "rolling: days goes from 1 to 366"
+                    );
                 }
             }
             Self::Custom { from, to } => {
                 let (f, t) = (parse_date(from)?, parse_date(to)?);
                 if f > t {
-                    crate::invalid!("il periodo finisce prima di iniziare ({from} → {to})");
+                    crate::invalid!(
+                        "il periodo finisce prima di iniziare ({from} → {to})",
+                        "the period ends before it starts ({from} → {to})"
+                    );
                 }
                 if (t - f).num_days() > 3 * 366 {
                     crate::invalid!("periodo troppo lungo (massimo 3 anni)");

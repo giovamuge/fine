@@ -6,6 +6,8 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::error::{Error, Result};
+use crate::i18n::Lang;
+use crate::tr;
 
 pub const DEFAULT_API_BASE: &str = "https://api.enablebanking.com";
 
@@ -14,6 +16,9 @@ pub struct Config {
     pub enable_banking: Option<EnableBankingConfig>,
     pub ntfy: Option<NtfyConfig>,
     pub dashboard: Option<DashboardConfig>,
+    /// Language of messages: "en" (default) or "it". `FINE_LANG` overrides it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -63,7 +68,10 @@ impl Paths {
             Some(d) => PathBuf::from(d),
             None => directories::BaseDirs::new()
                 .ok_or_else(|| {
-                    Error::NotConfigured("impossibile determinare la home directory".into())
+                    Error::NotConfigured(tr!(
+                        "impossibile determinare la home directory",
+                        "cannot determine the home directory"
+                    ))
                 })?
                 .home_dir()
                 .join(".fine"),
@@ -81,7 +89,7 @@ impl Paths {
 
     pub fn ensure_dir(&self) -> Result<()> {
         std::fs::create_dir_all(&self.dir).map_err(|cause| Error::File {
-            context: format!("creazione di {}", self.dir.display()),
+            context: tr!("creazione di {}", "creating {}", self.dir.display()),
             cause,
         })?;
         restrict_permissions(&self.dir, 0o700);
@@ -95,12 +103,13 @@ impl Config {
             return Ok(Self::default());
         }
         let text = std::fs::read_to_string(&paths.config).map_err(|cause| Error::File {
-            context: format!("lettura di {}", paths.config.display()),
+            context: tr!("lettura di {}", "reading {}", paths.config.display()),
             cause,
         })?;
         toml::from_str(&text).map_err(|e| {
-            Error::invalid(format!(
+            Error::invalid(tr!(
                 "config non valida: {}: {e}",
+                "invalid config: {}: {e}",
                 paths.config.display()
             ))
         })
@@ -116,8 +125,19 @@ impl Config {
 
     pub fn enable_banking(&self) -> Result<&EnableBankingConfig> {
         self.enable_banking.as_ref().ok_or_else(|| {
-            Error::NotConfigured("Enable Banking non configurato: esegui `fine setup`".into())
+            Error::NotConfigured(tr!(
+                "Enable Banking non configurato: esegui `fine setup`",
+                "Enable Banking is not configured: run `fine setup`"
+            ))
         })
+    }
+
+    /// The language of messages: `FINE_LANG`, else `language` in the config, else English.
+    pub fn language(&self) -> Lang {
+        std::env::var("FINE_LANG")
+            .ok()
+            .or_else(|| self.language.clone())
+            .map_or_else(Lang::default, |l| Lang::parse(&l))
     }
 
     /// The dashboard password, if one is set.

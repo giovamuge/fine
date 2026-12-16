@@ -7,12 +7,12 @@ mod schedule;
 mod wizard;
 
 use std::path::PathBuf;
+
 use std::process::ExitCode;
 
 use anyhow::{Context, Result, bail};
 use clap::Parser;
 
-use fine::App;
 use fine::bank::Client;
 use fine::config::{
     Config, DEFAULT_API_BASE, DashboardConfig, EnableBankingConfig, NtfyConfig, Paths,
@@ -20,6 +20,7 @@ use fine::config::{
 use fine::domain::assistant;
 use fine::services::{ai, notify, reports, sync};
 use fine::storage::{Database, Store};
+use fine::{App, tr};
 
 use args::{Cli, Command};
 
@@ -31,6 +32,7 @@ pub async fn run() -> Result<ExitCode> {
     let paths = Paths::resolve()?;
     paths.ensure_dir()?;
     let mut config = Config::load(&paths)?;
+    config.language().set_default();
     let open = || -> Result<Store> { Ok(Database::open(&paths.db)?.connect()?) };
     match cli.command {
         Command::Init { yes } => wizard::init(&paths, &mut config, yes).await?,
@@ -51,16 +53,22 @@ pub async fn run() -> Result<ExitCode> {
             };
             if setup.is_requested() {
                 let eb = setup.resolve(config.enable_banking.as_ref())?;
-                let app = Client::new(&eb)?
-                    .application()
-                    .await
-                    .context("verifica dell'applicazione Enable Banking")?;
+                let app = Client::new(&eb)?.application().await.with_context(|| {
+                    tr!(
+                        "verifica dell'applicazione Enable Banking",
+                        "checking the Enable Banking application"
+                    )
+                })?;
                 println!(
-                    "Applicazione: {} ({}), attiva: {}",
-                    app.name.as_deref().unwrap_or("?"),
-                    app.environment.as_deref().unwrap_or("?"),
-                    app.active
-                        .map_or_else(|| "null".to_owned(), |a| a.to_string())
+                    "{}",
+                    tr!(
+                        "Applicazione: {} ({}), attiva: {}",
+                        "Application: {} ({}), active: {}",
+                        app.name.as_deref().unwrap_or("?"),
+                        app.environment.as_deref().unwrap_or("?"),
+                        app.active
+                            .map_or_else(|| "null".to_owned(), |a| a.to_string())
+                    )
                 );
                 config.enable_banking = Some(eb);
             }
@@ -72,12 +80,25 @@ pub async fn run() -> Result<ExitCode> {
             }
             if let Some(pw) = dashboard_password {
                 if pw.len() < 12 {
-                    bail!("la password della dashboard deve avere almeno 12 caratteri");
+                    bail!(
+                        "{}",
+                        tr!(
+                            "la password della dashboard deve avere almeno 12 caratteri",
+                            "the dashboard password must be at least 12 characters"
+                        )
+                    );
                 }
                 config.dashboard = Some(DashboardConfig { password: Some(pw) });
             }
             config.save(&paths)?;
-            println!("Configurazione salvata in {}", paths.config.display());
+            println!(
+                "{}",
+                tr!(
+                    "Configurazione salvata in {}",
+                    "Configuration saved to {}",
+                    paths.config.display()
+                )
+            );
         }
         Command::Banks { country, search } => {
             let client = Client::new(config.enable_banking()?)?;
@@ -104,20 +125,30 @@ pub async fn run() -> Result<ExitCode> {
                 }
                 None => wizard::choose_and_connect(&mut store, eb).await?,
             }
-            println!("\nFatto. Esegui `fine sync` per scaricare le transazioni.");
+            println!(
+                "\n{}",
+                tr!(
+                    "Fatto. Esegui `fine sync` per scaricare le transazioni.",
+                    "Done. Run `fine sync` to download the transactions."
+                )
+            );
         }
         Command::Accounts => {
             for a in reports::accounts(&open()?)? {
                 println!(
-                    "{}  {}  saldo: {}  consenso fino al: {}  transazioni: {}",
-                    a.label,
-                    a.iban.unwrap_or_default(),
-                    a.balance.map_or_else(|| "-".into(), |b| b.to_string()),
-                    a.consent_valid_until
-                        .as_deref()
-                        .and_then(|v| v.get(..10))
-                        .unwrap_or("-"),
-                    a.transactions
+                    "{}",
+                    tr!(
+                        "{}  {}  saldo: {}  consenso fino al: {}  transazioni: {}",
+                        "{}  {}  balance: {}  consent until: {}  transactions: {}",
+                        a.label,
+                        a.iban.unwrap_or_default(),
+                        a.balance.map_or_else(|| "-".into(), |b| b.to_string()),
+                        a.consent_valid_until
+                            .as_deref()
+                            .and_then(|v| v.get(..10))
+                            .unwrap_or("-"),
+                        a.transactions
+                    )
                 );
             }
         }
@@ -129,17 +160,43 @@ pub async fn run() -> Result<ExitCode> {
             println!("[{}]", chrono::Local::now().format("%Y-%m-%d %H:%M"));
             for a in &report.accounts {
                 match (&a.skipped, &a.error) {
-                    (Some(s), _) => println!("{}: saltato ({s})", a.account),
+                    (Some(s), _) => {
+                        println!(
+                            "{}",
+                            tr!("{}: saltato ({s})", "{}: skipped ({s})", a.account)
+                        )
+                    }
                     (_, Some(e)) => {
                         failed = true;
-                        eprintln!("{}: errore: {e}", a.account);
+                        eprintln!("{}", tr!("{}: errore: {e}", "{}: error: {e}", a.account));
                     }
-                    _ => println!("{}: {} nuove transazioni", a.account, a.inserted),
+                    _ => println!(
+                        "{}",
+                        tr!(
+                            "{}: {} nuove transazioni",
+                            "{}: {} new transactions",
+                            a.account,
+                            a.inserted
+                        )
+                    ),
                 }
             }
-            println!("Categorizzate automaticamente: {}", report.auto_categorized);
+            println!(
+                "{}",
+                tr!(
+                    "Categorizzate automaticamente: {}",
+                    "Categorized automatically: {}",
+                    report.auto_categorized
+                )
+            );
             if let Some(e) = &report.rates_error {
-                eprintln!("Cambi valuta non aggiornati: {e}");
+                eprintln!(
+                    "{}",
+                    tr!(
+                        "Cambi valuta non aggiornati: {e}",
+                        "Exchange rates not updated: {e}"
+                    )
+                );
             }
             if !no_ai && !run_ai(&mut store, false).await {
                 failed = true;
@@ -162,13 +219,16 @@ pub async fn run() -> Result<ExitCode> {
             }
         }
         Command::Notify { title } => {
-            let ntfy = config
-                .ntfy
-                .as_ref()
-                .context("ntfy non configurato: esegui `fine init`")?;
+            let ntfy = config.ntfy.as_ref().with_context(|| {
+                tr!(
+                    "ntfy non configurato: esegui `fine init`",
+                    "ntfy is not configured: run `fine init`"
+                )
+            })?;
             let st = fresh_status(&mut open()?, &config).await?;
+            let title = title.unwrap_or_else(|| tr!("fine - situazione", "fine - status"));
             notify::send(ntfy, &title, &assistant::render(&st), &st).await?;
-            println!("Notifica inviata.");
+            println!("{}", tr!("Notifica inviata.", "Notification sent."));
         }
         Command::Schedule {
             remove,
@@ -177,12 +237,12 @@ pub async fn run() -> Result<ExitCode> {
         } => {
             if remove {
                 schedule::remove_schedule()?;
-                println!("Pianificazione rimossa.");
+                println!("{}", tr!("Pianificazione rimossa.", "Schedule removed."));
             } else {
                 let exe = std::env::current_exe()?.canonicalize()?;
                 let notify = !no_notify && config.ntfy.is_some();
                 let done = schedule::install_schedule(&paths, &exe, notify, !no_dashboard)?;
-                println!("Pianificato: {done}.");
+                println!("{}", tr!("Pianificato: {done}.", "Scheduled: {done}."));
             }
         }
         Command::Mcp => {
@@ -223,14 +283,21 @@ impl BankSetup {
         let key_path = match self.key {
             Some(k) => k
                 .canonicalize()
-                .with_context(|| format!("file non trovato: {}", k.display()))?,
-            None => prev.map(|p| p.key_path.clone()).context("--key mancante")?,
+                .with_context(|| tr!("file non trovato: {}", "file not found: {}", k.display()))?,
+            None => prev
+                .map(|p| p.key_path.clone())
+                .with_context(|| tr!("--key mancante", "--key is missing"))?,
         };
         let app_id = self
             .app_id
             .or_else(|| wizard::app_id_from_key(&key_path))
             .or_else(|| prev.map(|p| p.app_id.clone()))
-            .context("--app-id mancante (il file .pem non si chiama <app_id>.pem)")?;
+            .with_context(|| {
+                tr!(
+                    "--app-id mancante (il file .pem non si chiama <app_id>.pem)",
+                    "--app-id is missing (the .pem file is not named <app_id>.pem)"
+                )
+            })?;
         Ok(EnableBankingConfig {
             app_id,
             key_path,
@@ -250,7 +317,13 @@ impl BankSetup {
 /// only when the AI was available but failed (a missing CLI is not an error).
 async fn run_ai(store: &mut Store, retry: bool) -> bool {
     let Some(backend) = ai::Backend::detect() else {
-        println!("AI: né `claude` né `codex` trovati nel PATH, categorizzazione AI saltata.");
+        println!(
+            "{}",
+            tr!(
+                "AI: né `claude` né `codex` trovati nel PATH, categorizzazione AI saltata.",
+                "AI: neither `claude` nor `codex` found in PATH, AI categorization skipped."
+            )
+        );
         return true;
     };
     if retry && let Err(e) = ai::reset_checked(store) {
@@ -259,7 +332,13 @@ async fn run_ai(store: &mut Store, retry: bool) -> bool {
     }
     match ai::categorize_pending(store, &backend).await {
         Ok(None) => {
-            println!("AI: nessun movimento nuovo da categorizzare.");
+            println!(
+                "{}",
+                tr!(
+                    "AI: nessun movimento nuovo da categorizzare.",
+                    "AI: no new transactions to categorize."
+                )
+            );
             true
         }
         Ok(Some(o)) => {
@@ -269,16 +348,28 @@ async fn run_ai(store: &mut Store, retry: bool) -> bool {
                 format!(" ({})", o.rules_created.join(", "))
             };
             println!(
-                "AI ({}): {} movimenti esaminati, {} categorizzati, {} nuove regole{rules}",
-                o.backend,
-                o.examined,
-                o.categorized,
-                o.rules_created.len(),
+                "{}",
+                tr!(
+                    "AI ({}): {} movimenti esaminati, {} categorizzati, {} nuove regole{rules}",
+                    "AI ({}): {} transactions examined, {} categorized, {} new rules{rules}",
+                    o.backend,
+                    o.examined,
+                    o.categorized,
+                    o.rules_created.len(),
+                )
             );
             true
         }
         Err(e) => {
-            eprintln!("AI ({}): errore: {}", backend.name(), e.chain());
+            eprintln!(
+                "{}",
+                tr!(
+                    "AI ({}): errore: {}",
+                    "AI ({}): error: {}",
+                    backend.name(),
+                    e.chain()
+                )
+            );
             false
         }
     }

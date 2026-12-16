@@ -183,6 +183,8 @@ mod tests {
 
     #[test]
     fn failed_sync_is_a_critical_alert_never_silent() {
+        // The assertions check the Italian text.
+        crate::i18n::Lang::It.enter();
         let store = Store::open_in_memory().unwrap();
         store.conn().execute(
             "INSERT INTO accounts (uid, currency, name, aspsp) VALUES ('f1','EUR','MARIO','FinecoBank'), ('f2','USD','MARIO','FinecoBank'), ('p','EUR','Mario','PayPal')",
@@ -237,6 +239,8 @@ mod tests {
 
     #[test]
     fn reserved_budgets_reduce_available_and_alert_once_over() {
+        // The assertions check the Italian text.
+        crate::i18n::Lang::It.enter();
         let mut store = Store::open_in_memory().unwrap();
         plan(
             &store,

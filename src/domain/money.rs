@@ -10,6 +10,7 @@ use serde::{Serialize, Serializer};
 
 use crate::error::{Error, Result};
 use crate::i18n;
+use crate::tr;
 
 /// An amount of money in cents (negative = money out). Serialized as euros (`12.5`).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -29,7 +30,7 @@ impl Money {
     /// A user-facing euro amount (e.g. from JSON), rounded to the nearest cent.
     pub fn from_eur(eur: f64) -> Result<Self> {
         if !eur.is_finite() || eur.abs() > 1e13 {
-            crate::invalid!("importo non valido: {eur}");
+            crate::invalid!("importo non valido: {eur}", "invalid amount: {eur}");
         }
         Ok(Self((eur * 100.0).round() as i64))
     }
@@ -53,16 +54,19 @@ impl Money {
         };
         let (int_part, frac_part) = digits.split_once('.').unwrap_or((digits, ""));
         if int_part.is_empty() && frac_part.is_empty() {
-            crate::invalid!("importo vuoto: {s:?}");
+            crate::invalid!("importo vuoto: {s:?}", "empty amount: {s:?}");
         }
         let all_digits = |p: &str| p.bytes().all(|b| b.is_ascii_digit());
         if !all_digits(int_part) || !all_digits(frac_part) {
-            crate::invalid!("importo non valido: {s:?}");
+            crate::invalid!("importo non valido: {s:?}", "invalid amount: {s:?}");
         }
         if frac_part.len() > 2 && frac_part[2..].bytes().any(|b| b != b'0') {
-            crate::invalid!("importo con più di due decimali: {s:?}");
+            crate::invalid!(
+                "importo con più di due decimali: {s:?}",
+                "amount with more than two decimals: {s:?}"
+            );
         }
-        let too_big = || Error::invalid("importo troppo grande");
+        let too_big = || Error::invalid(tr!("importo troppo grande", "amount too large"));
         let int: i64 = if int_part.is_empty() {
             0
         } else {
@@ -242,6 +246,8 @@ mod tests {
 
     #[test]
     fn formats() {
+        // The assertions check the Italian text.
+        crate::i18n::Lang::It.enter();
         assert_eq!(Money::from_cents(123456).to_string(), "1.234,56 €");
         assert_eq!(Money::from_cents(-5).to_string(), "-0,05 €");
         assert_eq!(Money::from_cents(100000000).to_string(), "1.000.000,00 €");

@@ -5,6 +5,7 @@ use chrono::NaiveDate;
 use crate::domain::budget::{Budget, BudgetStatus, Evaluator, ValidationContext, earliest_needed};
 use crate::error::{Error, Result};
 use crate::storage::{Db, Store};
+use crate::tr;
 
 fn validation_context(db: Db<'_>) -> Result<ValidationContext> {
     Ok(ValidationContext {
@@ -48,7 +49,12 @@ pub fn status_of(store: &Store, name: &str, today: NaiveDate) -> Result<BudgetSt
         .load_budgets()?
         .into_iter()
         .find(|s| s.budget.name.to_lowercase() == wanted)
-        .ok_or_else(|| Error::not_found(format!("budget {name:?} non trovato")))?;
+        .ok_or_else(|| {
+            Error::not_found(tr!(
+                "budget {name:?} non trovato",
+                "budget {name:?} not found"
+            ))
+        })?;
     evaluator(db, [&s.budget], today)?.evaluate(s.id, &s.budget, s.created, true)
 }
 
@@ -180,6 +186,8 @@ mod tests {
 
     #[test]
     fn validation_errors_are_clear() {
+        // The assertions check the Italian text.
+        crate::i18n::Lang::It.enter();
         let mut store = Store::open_in_memory().unwrap();
         let bad = |r: serde_json::Value, period: Period| {
             preview(

@@ -163,7 +163,10 @@ pub(super) fn migrate(conn: &mut Connection) -> Result<()> {
     let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
     let version = usize::try_from(version).unwrap_or(0);
     if version > MIGRATIONS.len() {
-        crate::invalid!("il database è di una versione più recente di fine: aggiorna il programma");
+        crate::invalid!(
+            "il database è di una versione più recente di fine: aggiorna il programma",
+            "the database is from a newer version of fine: update the program"
+        );
     }
     for (i, sql) in MIGRATIONS.iter().enumerate().skip(version) {
         let tx = conn.transaction()?;
@@ -272,6 +275,8 @@ mod tests {
 
     #[test]
     fn v7_converts_old_budgets() {
+        // The assertions check the Italian text.
+        crate::i18n::Lang::It.enter();
         let mut conn = Connection::open_in_memory().unwrap();
         for (i, sql) in MIGRATIONS.iter().enumerate().take(6) {
             conn.execute_batch(sql).unwrap();

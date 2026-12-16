@@ -121,7 +121,7 @@ args = ["mcp"]
 
 **Alerts**: budgets exceeded or spent too fast, upcoming annual expenses, new subscriptions, unusual expenses, expiring consent, failed sync.
 
-Default categories and dashboard are in Italian; your AI answers in your language.
+Messages (CLI, notifications, MCP) are in English; for Italian set `language = "it"` in `~/.fine/config.toml` or `FINE_LANG=it`. The dashboard follows the browser language. Default categories are in Italian; your AI answers in your language.
 
 ## Dashboard
 

@@ -26,6 +26,7 @@ use std::time::Duration;
 use rusqlite::{Connection, Params, Row};
 
 use crate::error::{Error, Result};
+use crate::tr;
 
 pub use accounts::{AccountView, NewAccount};
 pub use budgets::StoredBudget;
@@ -70,8 +71,13 @@ pub struct Store {
 
 impl Store {
     fn connect(path: &Path) -> Result<Self> {
-        let conn = Connection::open(path)
-            .map_err(|e| Error::invalid(format!("apertura database {}: {e}", path.display())))?;
+        let conn = Connection::open(path).map_err(|e| {
+            Error::invalid(tr!(
+                "apertura database {}: {e}",
+                "opening database {}: {e}",
+                path.display()
+            ))
+        })?;
         Self::configure(conn)
     }
 

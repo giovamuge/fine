@@ -615,23 +615,41 @@ pub fn render(s: &Status) -> String {
     if s.variable_budget.is_positive() {
         let _ = writeln!(
             out,
-            "Disponibile: {} questo mese · {} questa settimana · {} al giorno",
-            s.available_month, s.available_week, s.available_per_day
+            "{}",
+            tr!(
+                "Disponibile: {} questo mese · {} questa settimana · {} al giorno",
+                "Available: {} this month · {} this week · {} a day",
+                s.available_month,
+                s.available_week,
+                s.available_per_day
+            )
         );
         let _ = writeln!(
             out,
-            "Spese variabili: {} su {} ({:.0}% al {:.0}% del mese)",
-            s.variable_spent,
-            s.variable_budget,
-            s.budget_used * 100.0,
-            s.month_elapsed * 100.0
+            "{}",
+            tr!(
+                "Spese variabili: {} su {} ({:.0}% al {:.0}% del mese)",
+                "Variable spending: {} of {} ({:.0}% with {:.0}% of the month gone)",
+                s.variable_spent,
+                s.variable_budget,
+                s.budget_used * 100.0,
+                s.month_elapsed * 100.0
+            )
         );
     }
     if s.reserved.is_positive() {
-        let _ = writeln!(out, "Già riservato ai budget: {}", s.reserved);
+        let _ = writeln!(
+            out,
+            "{}",
+            tr!(
+                "Già riservato ai budget: {}",
+                "Already set aside for budgets: {}",
+                s.reserved
+            )
+        );
     }
     if let Some(b) = s.balance_total {
-        let _ = writeln!(out, "Saldo conti: {b}");
+        let _ = writeln!(out, "{}", tr!("Saldo conti: {b}", "Account balance: {b}"));
     }
     for a in &s.alerts {
         let icon = match a.level {

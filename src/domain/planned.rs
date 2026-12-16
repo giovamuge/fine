@@ -11,6 +11,7 @@ use super::money::Money;
 use super::text;
 use super::transaction::Tx;
 use crate::error::{Error, Result};
+use crate::tr;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -35,7 +36,10 @@ impl FromStr for PlannedKind {
         match s {
             "expense" => Ok(Self::Expense),
             "income" => Ok(Self::Income),
-            _ => Err(Error::invalid("kind non valido: usa expense o income")),
+            _ => Err(Error::invalid(tr!(
+                "kind non valido: usa expense o income",
+                "invalid kind: use expense or income"
+            ))),
         }
     }
 }

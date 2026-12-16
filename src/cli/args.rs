@@ -1,4 +1,4 @@
-//! Command-line arguments. The doc comments are the `--help` text (in Italian).
+//! Command-line arguments. The doc comments are the `--help` text.
 
 use std::net::SocketAddr;
 use std::path::PathBuf;
@@ -9,7 +9,7 @@ use clap::{Parser, Subcommand};
 #[command(
     name = "fine",
     version = fine::VERSION,
-    about = "Finanza personale sui tuoi dati bancari, con la tua AI"
+    about = "Personal finance on your own bank data, with your AI"
 )]
 pub struct Cli {
     #[command(subcommand)]
@@ -18,89 +18,90 @@ pub struct Cli {
 
 #[derive(Subcommand)]
 pub enum Command {
-    /// Configurazione guidata: banca, client AI, sync automatico, notifiche
+    /// Guided setup: bank, AI clients, automatic sync, notifications
     Init {
-        /// Rispondi sì a tutte le domande
+        /// Answer yes to every question
         #[arg(long)]
         yes: bool,
     },
-    /// Configurazione manuale di Enable Banking, ntfy e dashboard
+    /// Manual setup of Enable Banking, ntfy and the dashboard
     Setup {
-        /// Chiave privata .pem di Enable Banking (l'app id viene dal nome del file)
+        /// Enable Banking private key (.pem); the app id comes from the file name
         #[arg(long)]
         key: Option<PathBuf>,
-        /// Application id (se il file .pem non si chiama <app_id>.pem)
+        /// Application id (if the .pem file is not named <app_id>.pem)
         #[arg(long)]
         app_id: Option<String>,
-        /// Redirect URL (default: il primo registrato nell'applicazione)
+        /// Redirect URL (default: the first one registered in the application)
         #[arg(long)]
         redirect_url: Option<String>,
         #[arg(long)]
         api_base: Option<String>,
-        /// URL del topic ntfy (default con --ntfy: un topic segreto generato)
+        /// ntfy topic URL
         #[arg(long)]
         ntfy_url: Option<String>,
         #[arg(long)]
         ntfy_token: Option<String>,
-        /// Password della dashboard (obbligatoria se esposta oltre localhost)
+        /// Dashboard password (required when it listens beyond localhost)
         #[arg(long)]
         dashboard_password: Option<String>,
     },
-    /// Elenca le banche disponibili in un paese
+    /// List the banks available in a country
     Banks {
         #[arg(long, default_value = "IT")]
         country: String,
         #[arg(long)]
         search: Option<String>,
     },
-    /// Collega (o ricollega) una banca; senza --bank la scegli da un elenco
+    /// Connect (or reconnect) a bank; without --bank, pick it from a list
     Connect {
         #[arg(long)]
         bank: Option<String>,
         #[arg(long, default_value = "IT")]
         country: String,
-        /// Durata del consenso in giorni (il massimo dipende dalla banca)
+        /// Consent length in days (the maximum depends on the bank)
         #[arg(long, default_value_t = 180)]
         days: u64,
     },
-    /// Conti collegati
+    /// Connected accounts
     Accounts,
-    /// Scarica le nuove transazioni (max 4 volte al giorno per conto) e le categorizza
+    /// Download new transactions (max 4 times a day per account) and categorize them
     Sync {
-        /// Non usare l'AI (Claude Code / Codex) per i movimenti che le regole non riconoscono
+        /// Do not use the AI (Claude Code / Codex) for transactions the rules do not recognize
         #[arg(long)]
         no_ai: bool,
     },
-    /// Categorizza con l'AI (il tuo abbonamento Claude Code o Codex) i movimenti senza categoria
+    /// Categorize uncategorized transactions with the AI (your Claude Code or Codex plan)
     Categorize {
-        /// Ripropone anche i movimenti che l'AI aveva già lasciato senza categoria
+        /// Also retry the transactions the AI already left uncategorized
         #[arg(long)]
         retry: bool,
     },
-    /// Quanto puoi spendere e avvisi (sincronizza prima se i dati hanno più di 6 ore)
+    /// What you can spend, and alerts (syncs first if the data is older than 6 hours)
     Status {
         #[arg(long)]
         json: bool,
     },
-    /// Invia lo stato come notifica push (ntfy)
+    /// Send the status as a push notification (ntfy)
     Notify {
-        #[arg(long, default_value = "fine - situazione")]
-        title: String,
+        /// Notification title (default: "fine - status")
+        #[arg(long)]
+        title: Option<String>,
     },
-    /// Installa (o rimuove) sync ogni 6 ore, notifica giornaliera e dashboard sempre attiva
+    /// Install (or remove) the 6-hourly sync, the daily notification and the always-on dashboard
     Schedule {
         #[arg(long)]
         remove: bool,
-        /// Non installare la notifica giornaliera
+        /// Do not install the daily notification
         #[arg(long)]
         no_notify: bool,
-        /// Non tenere la dashboard sempre attiva in background
+        /// Do not keep the dashboard running in the background
         #[arg(long)]
         no_dashboard: bool,
     },
-    /// Avvia il server MCP (stdio) per Claude, ChatGPT e altri client
+    /// Start the MCP server (stdio) for Claude, ChatGPT and other clients
     Mcp,
-    /// Avvia la dashboard web
+    /// Start the web dashboard
     Serve {
         #[arg(long, default_value = "127.0.0.1:7878")]
         bind: SocketAddr,

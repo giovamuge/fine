@@ -43,7 +43,10 @@ pub(super) struct Subject<'a> {
 
 fn non_empty<T>(v: &[T], what: &str) -> Result<()> {
     if v.is_empty() {
-        crate::invalid!("condizione {what} vuota: indica almeno un valore");
+        crate::invalid!(
+            "condizione {what} vuota: indica almeno un valore",
+            "empty {what} condition: give at least one value"
+        );
     }
     Ok(())
 }
@@ -129,12 +132,18 @@ impl Rule {
     /// Validate in place: canonical category names, normalized tags, bounds.
     pub(super) fn validate(&mut self, ctx: &ValidationContext) -> Result<()> {
         if self.depth() > MAX_DEPTH {
-            crate::invalid!("regola troppo annidata (massimo {MAX_DEPTH} livelli)");
+            crate::invalid!(
+                "regola troppo annidata (massimo {MAX_DEPTH} livelli)",
+                "rule nested too deeply (at most {MAX_DEPTH} levels)"
+            );
         }
         let mut count = 0;
         self.walk(&mut |_| count += 1);
         if count > MAX_CONDITIONS {
-            crate::invalid!("regola troppo lunga (massimo {MAX_CONDITIONS} condizioni)");
+            crate::invalid!(
+                "regola troppo lunga (massimo {MAX_CONDITIONS} condizioni)",
+                "rule too long (at most {MAX_CONDITIONS} conditions)"
+            );
         }
         self.try_walk_mut(&mut |r| r.validate_node(ctx))
     }
@@ -161,7 +170,10 @@ impl Rule {
                 for t in v.iter_mut() {
                     *t = t.trim().to_owned();
                     if text::normalize(t).trim().chars().count() < 2 {
-                        crate::invalid!("testo troppo corto nella regola: {t:?}");
+                        crate::invalid!(
+                            "testo troppo corto nella regola: {t:?}",
+                            "text too short in the rule: {t:?}"
+                        );
                     }
                 }
             }
@@ -172,37 +184,51 @@ impl Rule {
                     let q = text::squash(a);
                     if q.is_empty() || !ctx.accounts.iter().any(|h| text::squash(h).contains(&q)) {
                         crate::invalid!(
-                            "nessun conto corrisponde a {a:?}: usa il nome, la banca o l'IBAN di un conto collegato"
+                            "nessun conto corrisponde a {a:?}: usa il nome, la banca o l'IBAN di un conto collegato",
+                            "no account matches {a:?}: use the name, bank or IBAN of a connected account"
                         );
                     }
                 }
             }
             Self::Amount { min, max } => {
                 if min.is_none() && max.is_none() {
-                    crate::invalid!("condizione amount senza min né max");
+                    crate::invalid!(
+                        "condizione amount senza min né max",
+                        "amount condition with neither min nor max"
+                    );
                 }
                 for v in [*min, *max].into_iter().flatten() {
                     if !v.is_finite() || v < 0.0 {
-                        crate::invalid!("importo non valido nella regola: {v}");
+                        crate::invalid!(
+                            "importo non valido nella regola: {v}",
+                            "invalid amount in the rule: {v}"
+                        );
                     }
                 }
                 if let (Some(a), Some(b)) = (min, max)
                     && a > b
                 {
-                    crate::invalid!("nella regola amount, min ({a}) è maggiore di max ({b})");
+                    crate::invalid!(
+                        "nella regola amount, min ({a}) è maggiore di max ({b})",
+                        "in the amount rule, min ({a}) is greater than max ({b})"
+                    );
                 }
             }
             Self::Weekday(v) => {
                 non_empty(v, "weekday")?;
                 if v.iter().any(|d| !(1..=7).contains(d)) {
                     crate::invalid!(
-                        "giorno della settimana non valido: usa 1 (lunedì) ... 7 (domenica)"
+                        "giorno della settimana non valido: usa 1 (lunedì) ... 7 (domenica)",
+                        "invalid weekday: use 1 (Monday) ... 7 (Sunday)"
                     );
                 }
             }
             Self::DayOfMonth { from, to } => {
                 if !(1..=31).contains(from) || !(1..=31).contains(to) || from > to {
-                    crate::invalid!("giorni del mese non validi: from e to tra 1 e 31, from ≤ to");
+                    crate::invalid!(
+                        "giorni del mese non validi: from e to tra 1 e 31, from ≤ to",
+                        "invalid days of the month: from and to between 1 and 31, from ≤ to"
+                    );
                 }
             }
             Self::Not(_) | Self::Direction(_) | Self::Uncategorized(_) | Self::Fixed(_) => {}
