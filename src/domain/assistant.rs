@@ -14,7 +14,7 @@
 use std::cmp::Reverse;
 use std::fmt::Write as _;
 
-use chrono::{DateTime, Days, NaiveDate, Utc};
+use chrono::{DateTime, Datelike, Days, NaiveDate, Utc};
 use serde::Serialize;
 
 use super::analysis::{self, Anomaly, Recurring, SinkingFund, round3};
@@ -96,6 +96,8 @@ pub struct Status {
     pub savings_goal: Money,
     pub variable_budget: Money,
     pub variable_spent: Money,
+    /// Variable spending of each day of the month up to today: index 0 is the 1st.
+    pub variable_by_day: Vec<Money>,
     /// Set aside for budgets marked `reserve` (their unspent part falling in this month).
     pub reserved: Money,
     /// What you can still spend this month on variable expenses.
@@ -212,14 +214,18 @@ pub fn status(inputs: Inputs, today: NaiveDate, now: DateTime<Utc>) -> Status {
         .map(|p| p.amount / 12)
         .sum();
 
-    let variable = |txs: &[Tx], from| -> Money {
+    let variable_entries = |txs: &[Tx], from| {
         analysis::expense_entries(txs, &planned, from, today)
-            .iter()
+            .into_iter()
             .filter(|e| !e.fixed)
-            .map(|e| e.spent)
-            .sum()
     };
-    let variable_spent = variable(&txs, m_start);
+    let variable =
+        |txs: &[Tx], from| -> Money { variable_entries(txs, from).map(|e| e.spent).sum() };
+    let mut variable_by_day = vec![Money::ZERO; today.day() as usize];
+    for e in variable_entries(&txs, m_start) {
+        variable_by_day[e.date.day0() as usize] += e.spent;
+    }
+    let variable_spent = variable_by_day.iter().sum();
     let variable_budget = income - fixed_paid - fixed_due - sinking - savings_goal;
     let reserved: Money = budgets.iter().map(|b| b.reserved).sum();
     let available = variable_budget - variable_spent - reserved;
@@ -334,6 +340,7 @@ pub fn status(inputs: Inputs, today: NaiveDate, now: DateTime<Utc>) -> Status {
         savings_goal,
         variable_budget,
         variable_spent,
+        variable_by_day,
         reserved,
         available_month: available,
         available_per_day: per_day,

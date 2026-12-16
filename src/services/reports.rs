@@ -175,6 +175,10 @@ mod tests {
         assert_eq!(eur(s.variable_budget), 950.0);
         assert_eq!(eur(s.fixed_paid), 700.0);
         assert_eq!(eur(s.variable_spent), 100.0);
+        // One entry per day up to today: the rent is fixed, the groceries fall on the 8th.
+        assert_eq!(s.variable_by_day.len(), 10);
+        assert_eq!(eur(s.variable_by_day[7]), 100.0);
+        assert_eq!(eur(s.variable_by_day[4]), 0.0);
         assert_eq!(eur(s.available_month), 850.0);
         // 21 days left (10..30) -> 40.47/day
         assert_eq!(s.days_left_in_month, 21);

@@ -1,5 +1,7 @@
 # fine
 
+![fine: arrivi a posto alla fine del mese?](docs/images/cover.png)
+
 [English](README.md) · **Italiano**
 
 **La tua AI sa quanto puoi ancora spendere.** Movimenti bancari sincronizzati sul tuo disco, categorizzati in automatico, analizzati con l'abbonamento Claude o ChatGPT che hai già. Sola lettura, in locale, un solo eseguibile in Rust.
