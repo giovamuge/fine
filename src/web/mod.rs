@@ -26,8 +26,12 @@ pub fn router(app: App, password: Option<String>) -> Router {
         .with_state(app)
         .layer(axum::middleware::from_fn(middleware::language))
         .layer(axum::middleware::from_fn_with_state(
-            password,
+            password.clone(),
             middleware::require_password,
+        ))
+        .layer(axum::middleware::from_fn_with_state(
+            password,
+            middleware::trusted_origin,
         ))
         .layer(axum::middleware::from_fn(middleware::security_headers))
 }
@@ -85,7 +89,13 @@ mod tests {
 
     async fn get(app: Router, path: &str) -> (StatusCode, HeaderMap, String) {
         let resp = app
-            .oneshot(Request::builder().uri(path).body(Body::empty()).unwrap())
+            .oneshot(
+                Request::builder()
+                    .uri(path)
+                    .header(header::HOST, "127.0.0.1:7878")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
             .await
             .unwrap();
         let (parts, body) = resp.into_parts();
@@ -180,6 +190,7 @@ mod tests {
             .oneshot(
                 Request::builder()
                     .uri("/")
+                    .header(header::HOST, "fine.example.ts.net")
                     .header(header::AUTHORIZATION, format!("Basic {token}"))
                     .body(Body::empty())
                     .unwrap(),
@@ -187,5 +198,102 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(resp.status(), StatusCode::OK);
+    }
+
+    async fn send(app: Router, req: Request<Body>) -> StatusCode {
+        app.oneshot(req).await.unwrap().status()
+    }
+
+    fn request(method: &str, path: &str, host: &str, origin: Option<&str>) -> Request<Body> {
+        let mut b = Request::builder()
+            .method(method)
+            .uri(path)
+            .header(header::HOST, host);
+        if let Some(o) = origin {
+            b = b.header(header::ORIGIN, o);
+        }
+        b.body(Body::empty()).unwrap()
+    }
+
+    #[tokio::test]
+    async fn without_password_only_loopback_hosts_are_served() {
+        for host in [
+            "127.0.0.1:7878",
+            "localhost:7878",
+            "[::1]:7878",
+            "app.localhost",
+            "127.0.0.1",
+        ] {
+            let status = send(app(None), request("GET", "/api/status", host, None)).await;
+            assert_eq!(status, StatusCode::OK, "{host}");
+        }
+        // DNS rebinding: a foreign name resolved to 127.0.0.1.
+        for host in [
+            "evil.example:7878",
+            "127.0.0.1.evil.example",
+            "localhost.evil.example",
+            "192.168.1.5:7878",
+        ] {
+            let status = send(app(None), request("GET", "/api/transactions", host, None)).await;
+            assert_eq!(status, StatusCode::FORBIDDEN, "{host}");
+        }
+        let no_host = Request::builder()
+            .uri("/api/status")
+            .body(Body::empty())
+            .unwrap();
+        assert_eq!(send(app(None), no_host).await, StatusCode::FORBIDDEN);
+    }
+
+    #[tokio::test]
+    async fn changes_from_other_origins_are_refused() {
+        let host = "127.0.0.1:7878";
+        for origin in ["https://evil.example", "http://localhost:7878", "null"] {
+            let status = send(app(None), request("POST", "/api/sync", host, Some(origin))).await;
+            assert_eq!(status, StatusCode::FORBIDDEN, "{origin}");
+        }
+        // The dashboard itself, and clients without Origin, get through the check.
+        for origin in [Some("http://127.0.0.1:7878"), None] {
+            let status = send(
+                app(None),
+                request("POST", "/api/accounts/remove", host, origin),
+            )
+            .await;
+            assert_ne!(status, StatusCode::FORBIDDEN, "{origin:?}");
+        }
+        // Reads are not blocked by Origin (the Host check covers them).
+        let status = send(
+            app(None),
+            request("GET", "/api/status", host, Some("https://evil.example")),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+    }
+
+    #[tokio::test]
+    async fn with_password_any_host_is_allowed_but_origin_still_checked() {
+        let token = base64::engine::general_purpose::STANDARD.encode("fine:segretissima-123");
+        let auth = |mut r: Request<Body>| {
+            r.headers_mut().insert(
+                header::AUTHORIZATION,
+                format!("Basic {token}").parse().unwrap(),
+            );
+            r
+        };
+        let host = "fine.example.ts.net";
+        let ok = auth(request("GET", "/api/status", host, None));
+        assert_eq!(
+            send(app(Some("segretissima-123")), ok).await,
+            StatusCode::OK
+        );
+        let cross = auth(request(
+            "POST",
+            "/api/sync",
+            host,
+            Some("https://evil.example"),
+        ));
+        assert_eq!(
+            send(app(Some("segretissima-123")), cross).await,
+            StatusCode::FORBIDDEN
+        );
     }
 }
