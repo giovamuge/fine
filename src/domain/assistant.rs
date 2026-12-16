@@ -446,8 +446,8 @@ fn budget_alert(b: &BudgetStatus, today: NaiveDate) -> Option<Alert> {
         (_, State::Over) => (
             Level::Critical,
             tr!(
-                "Budget «{name}» sforato: {} su {} ({}).",
-                "Budget “{name}” over: {} of {} ({}).",
+                "Budget «{name}» sforato: {} di {} · {}",
+                "Budget “{name}” over: {} of {} · {}",
                 b.value,
                 b.limit,
                 b.period_label
@@ -457,8 +457,8 @@ fn budget_alert(b: &BudgetStatus, today: NaiveDate) -> Option<Alert> {
             let text = match b.thresholds_reached.iter().rev().find(|t| **t < 100) {
                 Some(t) => tr!("superato l'{t}%", "past {t}%"),
                 None => tr!(
-                    "{:.0}% usato al {:.0}% del periodo",
-                    "{:.0}% used {:.0}% into the period",
+                    "{:.0}% usato, periodo al {:.0}%",
+                    "{:.0}% used, period {:.0}% gone",
                     b.used * 100.0,
                     b.elapsed * 100.0
                 ),
@@ -466,19 +466,18 @@ fn budget_alert(b: &BudgetStatus, today: NaiveDate) -> Option<Alert> {
             (
                 Level::Warning,
                 tr!(
-                    "Budget «{name}»: {text} ({} su {}, restano {}).",
-                    "Budget “{name}”: {text} ({} of {}, {} left).",
-                    b.value,
-                    b.limit,
-                    b.remaining
+                    "Budget «{name}»: {text} · restano {} di {}",
+                    "Budget “{name}”: {text} · {} of {} left",
+                    b.remaining,
+                    b.limit
                 ),
             )
         }
         (_, State::Behind) => (
             Level::Warning,
             tr!(
-                "Budget «{name}» indietro: {} su {} al {:.0}% del periodo.",
-                "Budget “{name}” behind: {} of {} {:.0}% into the period.",
+                "Budget «{name}» indietro: {} di {}, periodo al {:.0}%",
+                "Budget “{name}” behind: {} of {}, period {:.0}% gone",
                 b.value,
                 b.limit,
                 b.elapsed * 100.0

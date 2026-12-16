@@ -154,7 +154,7 @@ function Headline({ st, accounts }: { st: Status; accounts: AccountView[] | null
   ];
   return (
     <section aria-label={t("Il mese")} className="flex flex-col gap-3 pt-2">
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-muted-foreground">
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base text-muted-foreground">
         <span>
           {fmtMonth(st.month)} · {tn(st.days_left_in_month, "{n} giorno alla fine del mese", "{n} giorni alla fine del mese", { n: integer(st.days_left_in_month) })}
         </span>
@@ -238,7 +238,7 @@ function MonthRunway({ st }: { st: Status }) {
     <div className="flex flex-col gap-4">
       <Runway spent={st.variable_by_day} daysInMonth={daysInMonth} pace={st.variable_budget / daysInMonth} perDay={st.available_per_day} label={label} />
       {st.variable_budget > 0 && (
-        <p className={cn("text-[15px] font-semibold", margin >= 0 ? "text-positive" : "text-warning")}>
+        <p className={cn("text-base font-semibold", margin >= 0 ? "text-positive" : "text-warning")}>
           {margin >= 0
             ? t("Al ritmo attuale arrivi alla fine del mese con {amount} di margine.", { amount: euro(margin) })
             : t("Al ritmo attuale sfori di {amount} entro la fine del mese.", { amount: euro(-margin) })}

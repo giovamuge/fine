@@ -83,6 +83,11 @@ Component: `web/src/components/charts/Runway.tsx`.
   this week, balance with 30-day change, to sort out), then the runway (3/5) beside the budgets
   closest to their limit (2/5).
 - Cards: radius 22px, white/brown on the ground, hairline ring, no heavy shadows.
+- State is a small dot plus plain text (“● On track”, “● Synced 4 hours ago”), the same dot as the
+  mark's full stop. No coloured pills or badges for status and meta: they are quiet muted text.
+- Category emojis stand on their own, without a tinted tile; the category colour shows as a small dot
+  next to its name in charts. Bars in a chart are one neutral ink, ember only for what needs action.
+- Lists of many similar things (categories) are dense rows in one card, not a grid of equal cards.
 
 ## Not yet done
 

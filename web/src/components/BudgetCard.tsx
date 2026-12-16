@@ -1,6 +1,5 @@
 // How a budget is shown: full card (Budget page) and compact row (Overview, Analisi).
-import { CalendarClock, PauseCircle, PiggyBank, Repeat, TriangleAlert } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { TriangleAlert } from "lucide-react";
 import { Meter } from "@/components/Meter";
 import { GOAL_SHORT, STATE_LABEL } from "@/lib/budget-rules";
 import { euro, fmtDateShort, percent } from "@/lib/format";
@@ -8,15 +7,16 @@ import type { BudgetState, BudgetStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 
-const STATE_BADGE: Record<BudgetState, string> = {
-  ok: "border-positive/30 text-positive",
-  in_linea: "",
-  raggiunto: "border-positive/30 text-positive",
-  attenzione: "border-warning/40 text-warning",
-  indietro: "border-warning/40 text-warning",
-  sforato: "border-destructive/30 text-destructive",
-  mancato: "border-destructive/30 text-destructive",
-  sospeso: "text-muted-foreground",
+/** The signature dot: the color of the state, next to its name in plain text. */
+const STATE_DOT: Record<BudgetState, string> = {
+  ok: "bg-positive",
+  in_linea: "bg-muted-foreground",
+  raggiunto: "bg-positive",
+  attenzione: "bg-warning",
+  indietro: "bg-warning",
+  sforato: "bg-destructive",
+  mancato: "bg-destructive",
+  sospeso: "bg-muted-foreground/50",
 };
 
 /** Risk ordering for "closest to the limit" lists. */
@@ -35,70 +35,69 @@ export function remainingText(b: BudgetStatus): string {
   return b.remaining > 0 ? t("Mancano {amount}", { amount: euro(b.remaining) }) : t("Obiettivo raggiunto");
 }
 
+/** Earlier periods as quiet figures, oldest first; over-limit ones in the destructive color. */
 function History({ b }: { b: BudgetStatus }) {
-  if (b.history.length < 2) return null;
-  const max = Math.max(...b.history.map((h) => Math.max(h.value, h.limit)), 1);
+  // Periods before the first transaction are all zero: they say nothing, so they are left out.
+  const first = b.history.findIndex((h) => h.value !== 0);
+  const past = first < 0 ? [] : b.history.slice(first).slice(-4);
+  if (past.length < 2) return null;
   return (
-    <div className="flex h-8 items-end gap-1" aria-label={t("Periodi precedenti")} role="img">
-      {b.history.map((h) => {
-        const over = b.goal === "max_spend" && h.value > h.limit;
-        return (
-          <div
-            key={h.start}
-            title={`${fmtDateShort(h.start)} – ${fmtDateShort(h.end)}: ${t("{value} su {limit}", { value: euro(h.value), limit: euro(h.limit) })}`}
-            className={cn("w-3 rounded-sm", over ? "bg-destructive/60" : "bg-muted-foreground/30")}
-            style={{ height: `${Math.max(6, (h.value / max) * 100)}%` }}
-          />
-        );
-      })}
-    </div>
+    <p className="tabular text-xs text-muted-foreground">
+      {t("Periodi precedenti")}:{" "}
+      {past.map((h, i) => (
+        <span
+          key={h.start}
+          title={`${fmtDateShort(h.start)} – ${fmtDateShort(h.end)}: ${t("{value} su {limit}", { value: euro(h.value), limit: euro(h.limit) })}`}
+          className={cn(b.goal === "max_spend" && h.value > h.limit && "text-destructive")}
+        >
+          {i > 0 && " · "}
+          {euro(h.value)}
+        </span>
+      ))}
+    </p>
   );
 }
 
 export function BudgetCard({ b, onOpen }: { b: BudgetStatus; onOpen: () => void }) {
   const marker = b.phase === "active" && b.budget.period.type !== "rolling" ? b.elapsed : undefined;
+  const over = b.projected !== null && b.goal === "max_spend" && b.projected > b.limit;
+  const meta = [
+    b.projected !== null && b.goal === "max_spend" ? t("a fine periodo ~{amount}", { amount: euro(b.projected) }) : null,
+    b.carried !== 0 ? `${t("riporto")} ${b.carried > 0 ? "+" : "−"}${euro(Math.abs(b.carried))}` : null,
+    b.reserved > 0 ? t("{amount} da parte", { amount: euro(b.reserved) }) : null,
+  ].filter((m): m is string => m !== null);
   return (
-    <button type="button" onClick={onOpen} className="flex w-full flex-col gap-3 rounded-xl border bg-card p-4 text-left transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+    <button type="button" onClick={onOpen} className="flex w-full flex-col gap-3 rounded-2xl border bg-card p-5 text-left transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="truncate font-semibold">{b.name}</span>
+          <span className="truncate font-medium">{b.name}</span>
           <span className="text-xs text-muted-foreground">
             {GOAL_SHORT[b.goal]} · {b.period_label}
           </span>
         </div>
-        <Badge variant="outline" className={cn("shrink-0 font-normal", STATE_BADGE[b.state])}>
-          {b.state === "sospeso" && <PauseCircle />}
+        <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
+          <span aria-hidden="true" className={cn("size-2 rounded-full", STATE_DOT[b.state])} />
           {b.phase === "upcoming" && b.state !== "sospeso" ? t("In arrivo") : STATE_LABEL[b.state]}
-        </Badge>
+        </span>
       </div>
       <div className="flex items-baseline justify-between gap-2">
-        <span className="tabular text-2xl font-semibold tracking-tight">{euro(b.value)}</span>
+        <span className="tabular text-2xl font-semibold">{euro(b.value)}</span>
         <span className="tabular text-sm text-muted-foreground">{t("su {limit}", { limit: euro(b.limit) })}</span>
       </div>
       <Meter value={b.used} marker={marker} state={b.state} label={`${b.name}: ${b.goal === "max_spend" ? t("{pct} speso", { pct: percent(b.used) }) : t("{pct} raggiunto", { pct: percent(b.used) })}`} />
       <span className={cn("text-sm", b.remaining < 0 && b.goal === "max_spend" ? "text-destructive" : "text-muted-foreground")}>{remainingText(b)}</span>
+      {meta.length > 0 && (
+        <p className="tabular text-xs text-muted-foreground">
+          {meta.map((m, i) => (
+            <span key={m} className={cn(i === 0 && over && "text-warning")}>
+              {i > 0 && " · "}
+              {m}
+            </span>
+          ))}
+        </p>
+      )}
+      <History b={b} />
       <p className="line-clamp-2 text-xs text-muted-foreground">{b.rule_summary}</p>
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div className="flex flex-wrap gap-1.5">
-          {b.projected !== null && b.goal === "max_spend" && (
-            <Badge variant="secondary" className={cn("font-normal", b.projected > b.limit && "text-destructive")}>
-              <CalendarClock /> {t("a fine periodo ~{amount}", { amount: euro(b.projected) })}
-            </Badge>
-          )}
-          {b.carried !== 0 && (
-            <Badge variant="secondary" className="font-normal">
-              <Repeat /> {t("riporto")} {b.carried > 0 ? "+" : "−"}
-              {euro(Math.abs(b.carried))}
-            </Badge>
-          )}
-          {b.reserved > 0 && (
-            <Badge variant="secondary" className="font-normal">
-              <PiggyBank /> {t("{amount} da parte", { amount: euro(b.reserved) })}
-            </Badge>
-          )}
-        </div>
-        <History b={b} />
-      </div>
       {b.problems.map((p) => (
         <p key={p} className="flex items-start gap-1.5 text-xs text-warning">
           <TriangleAlert className="mt-0.5 size-3.5 shrink-0" /> {p}

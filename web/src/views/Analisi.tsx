@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight, Shapes, Table2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Toggle } from "@/components/ui/toggle";
@@ -14,7 +13,7 @@ import { BalanceChart } from "@/components/charts/BalanceChart";
 import { TrendChart } from "@/components/charts/TrendChart";
 import { api } from "@/lib/api";
 import { useApp } from "@/lib/app-state";
-import { CategoryIcon, SWATCH, colorOf } from "@/lib/categories";
+import { CategoryDot, CategoryIcon } from "@/lib/categories";
 import { CADENCE_SHORT, addMonths, euro, fmtDateShortYear, fmtMonth, integer, iso, percent, plural, signed, ym } from "@/lib/format";
 import { Link, href, navigate, useRoute } from "@/lib/router";
 import { useAsync } from "@/lib/useAsync";
@@ -46,8 +45,8 @@ function tagRange(p: TagPeriod): { from?: string } {
 
 function Stat({ label, value, note, negative }: { label: string; value: string; note?: ReactNode; negative?: boolean }) {
   return (
-    <div className="flex flex-col gap-0.5 rounded-xl border bg-muted/30 p-3">
-      <span className="text-xs font-medium text-muted-foreground">{label}</span>
+    <div className="flex flex-col gap-1">
+      <span className="text-sm text-muted-foreground">{label}</span>
       <span className={cn("tabular text-xl font-semibold tracking-tight", negative && "text-destructive")}>{value}</span>
       {note && <span className="text-xs text-muted-foreground">{note}</span>}
     </div>
@@ -125,7 +124,7 @@ export function Analisi() {
           <Loaded {...summary} rows={5}>
             {(s) => (
               <div className="flex flex-col gap-4">
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <div className="grid grid-cols-2 gap-x-6 gap-y-4 border-b pb-4 sm:grid-cols-3">
                   <Stat label={t("Entrate")} value={euro(s.income)} />
                   <Stat label={t("Uscite")} value={euro(s.expenses)} />
                   <Stat
@@ -147,9 +146,14 @@ export function Analisi() {
                       const none = c.category === "Da categorizzare";
                       return {
                         key: c.category,
-                        name: none ? t("Da categorizzare") : c.category,
+                        name: (
+                          <span className="flex items-center gap-2">
+                            <CategoryDot category={none ? undefined : (cat ?? { name: c.category, color: null })} />
+                            <span className="truncate">{none ? t("Da categorizzare") : c.category}</span>
+                          </span>
+                        ),
                         icon: <CategoryIcon category={none ? undefined : (cat ?? { name: c.category, color: null, icon: null })} />,
-                        barClass: none ? "bg-warning" : SWATCH[colorOf(cat ?? { name: c.category, color: null })],
+                        barClass: none ? "bg-warning" : "bg-foreground/55",
                         value: c.amount,
                         valueLabel: euro(c.amount),
                         share: percent(c.share),
@@ -315,7 +319,7 @@ export function Analisi() {
                     value: tag.spent,
                     valueLabel: euro(tag.spent),
                     share: tag.received ? `+${euro(tag.received)}` : undefined,
-                    barClass: "bg-chart-3",
+                    barClass: "bg-foreground/55",
                     sub: `${plural(tag.transactions, "movimento", "movimenti")}${tag.rules.length ? ` · ${t("automatico per: {rules}", { rules: tag.rules.join(", ") })}` : ""}`,
                     title: t("Mostra i movimenti con questo tag"),
                     onClick: () => navigate(href("/movimenti", { tag: tag.name, period: tagPeriod === "all" ? undefined : tagPeriod })),
@@ -351,9 +355,7 @@ export function Analisi() {
                           <span className="flex items-center gap-2 text-sm font-medium">
                             <span className="truncate">{r.merchant}</span>
                             {!r.planned && (
-                              <Badge variant="outline" className="border-warning/40 text-warning">
-                                {t("non pianificata")}
-                              </Badge>
+                              <span className="shrink-0 text-xs font-normal text-warning">{t("non pianificata")}</span>
                             )}
                           </span>
                           <span className="text-xs text-muted-foreground">

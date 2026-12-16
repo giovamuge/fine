@@ -45,8 +45,8 @@ export function Meter({
         <div className={cn("h-full rounded-full transition-[width] duration-500", FILL[state ?? "neutral"])} style={{ width: `${w}%` }} />
       </div>
       {m !== undefined && (
-        <div className="absolute top-[-3px] h-[14px] w-0.5 -translate-x-1/2 rounded bg-foreground/70" style={{ left: `${m}%` }} aria-hidden="true">
-          {markerLabel && <span className="absolute top-4 left-1/2 -translate-x-1/2 text-[10px] font-medium text-muted-foreground">{markerLabel}</span>}
+        <div className="absolute -top-1 h-4 w-0.5 -translate-x-1/2 rounded bg-foreground/70" style={{ left: `${m}%` }} aria-hidden="true">
+          {markerLabel && <span className="absolute top-4 left-1/2 -translate-x-1/2 text-[11px] font-medium text-muted-foreground">{markerLabel}</span>}
         </div>
       )}
     </div>

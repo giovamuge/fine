@@ -110,7 +110,7 @@ export function App() {
                   to={n.to}
                   aria-current={on ? "page" : undefined}
                   className={cn(
-                    "rounded-full px-4 py-1.5 text-[15px] text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+                    "rounded-full px-4 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
                     on && "bg-primary font-semibold text-primary-foreground hover:text-primary-foreground",
                   )}
                 >
@@ -139,7 +139,7 @@ export function App() {
         {NAV.filter((n) => n.mobile).map((n) => {
           const on = n.to === active.to;
           return (
-            <Link key={n.to} to={n.to} aria-current={on ? "page" : undefined} className={cn("flex flex-col items-center gap-0.5 pt-2 pb-1.5 text-[10px] font-medium text-muted-foreground transition-colors", on && "text-primary")}>
+            <Link key={n.to} to={n.to} aria-current={on ? "page" : undefined} className={cn("flex flex-col items-center gap-0.5 pt-2 pb-1.5 text-[11px] font-medium text-muted-foreground transition-colors", on && "text-primary")}>
               <n.icon className="size-6" strokeWidth={on ? 2.2 : 1.8} />
               {n.label}
             </Link>
