@@ -17,7 +17,7 @@ import { Conti } from "@/views/Conti";
 
 // `mobile`: shown in the phone's bottom bar (five fit); Categorie is reachable from Movimenti and Analisi there.
 const NAV = [
-  { to: "/", label: t("Panoramica"), icon: LayoutDashboard, mobile: true },
+  { to: "/", label: t("Mese"), icon: LayoutDashboard, mobile: true },
   { to: "/movimenti", label: t("Movimenti"), icon: ArrowLeftRight, mobile: true },
   { to: "/budget", label: t("Budget"), icon: Target, mobile: true },
   { to: "/analisi", label: t("Analisi"), icon: ChartPie, mobile: true },
@@ -25,13 +25,11 @@ const NAV = [
   { to: "/conti", label: t("Conti"), icon: Landmark, mobile: true },
 ] as const;
 
+/** The mark: an "f" and the full stop that closes the month (design.md). */
 function Logo() {
   return (
-    <span className="flex items-center gap-2 text-[15px] font-semibold tracking-tight">
-      <span className="flex size-7 items-center justify-center rounded-[9px] bg-gradient-to-b from-[#3d9bff] to-[#0071e3] text-sm font-bold text-white shadow-sm" aria-hidden="true">
-        f
-      </span>
-      fine
+    <span role="img" aria-label="fine" className="text-[28px] leading-none font-extrabold tracking-[-0.06em]">
+      f<span className="text-positive">.</span>
     </span>
   );
 }
@@ -65,7 +63,6 @@ function SettingsMenu({ theme, setTheme }: { theme: Theme; setTheme: (theme: The
 
 function SyncButton({ compact }: { compact?: boolean }) {
   const { sync, runSync } = useApp();
-  const label = sync.running ? t("Sincronizzo…") : t("Sincronizza");
   const icon = <RefreshCw className={cn(sync.running && "animate-spin")} />;
   if (compact) {
     return (
@@ -77,12 +74,12 @@ function SyncButton({ compact }: { compact?: boolean }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button variant="ghost" size="sm" className="min-w-0 flex-1 justify-start text-muted-foreground" onClick={runSync} disabled={sync.running}>
+        <Button variant="outline" className="rounded-full" onClick={runSync} disabled={sync.running}>
           {icon}
-          <span className="truncate">{label}</span>
+          {sync.running ? t("Sincronizzo…") : t("Sincronizza")}
         </Button>
       </TooltipTrigger>
-      <TooltipContent side="right">{t("Scarica i nuovi movimenti (max 4 volte al giorno per conto)")}</TooltipContent>
+      <TooltipContent side="bottom">{t("Scarica i nuovi movimenti (max 4 volte al giorno per conto)")}</TooltipContent>
     </Tooltip>
   );
 }
@@ -98,48 +95,45 @@ export function App() {
   }, [active]);
 
   return (
-    <div className="min-h-svh bg-background md:grid md:grid-cols-[220px_1fr]">
-      <aside className="sticky top-0 hidden h-svh min-w-0 flex-col gap-5 border-r border-sidebar-border bg-sidebar px-3 py-4 backdrop-blur-xl md:flex">
-        <div className="px-2">
-          <Logo />
-        </div>
-        <nav aria-label={t("Sezioni")} className="flex flex-col gap-0.5">
-          {NAV.map((n) => {
-            const on = n.to === active.to;
-            return (
-              <Link
-                key={n.to}
-                to={n.to}
-                aria-current={on ? "page" : undefined}
-                className={cn(
-                  "flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] text-foreground/85 transition-colors hover:bg-sidebar-accent",
-                  on && "bg-sidebar-accent font-medium text-foreground",
-                )}
-              >
-                <n.icon className="size-4 text-primary" /> {n.label}
-              </Link>
-            );
-          })}
-        </nav>
-        <div className="mt-auto flex min-w-0 items-center gap-1 border-t border-sidebar-border pt-3">
-          <SyncButton />
-          <SettingsMenu theme={theme} setTheme={setTheme} />
-        </div>
-      </aside>
-
-      <div className="flex min-w-0 flex-col">
-        <header className="sticky top-0 z-30 flex h-12 items-center justify-between border-b bg-background/75 px-4 backdrop-blur-xl backdrop-saturate-150 md:hidden">
-          <Logo />
+    <div className="min-h-svh bg-background">
+      <header className="sticky top-0 z-30 border-b border-transparent bg-background/80 backdrop-blur-xl backdrop-saturate-150">
+        <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-4 px-4 md:h-20 md:px-10">
+          <Link to="/" className="rounded-md focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+            <Logo />
+          </Link>
+          <nav aria-label={t("Sezioni")} className="hidden gap-1 rounded-full bg-muted p-1 md:flex">
+            {NAV.map((n) => {
+              const on = n.to === active.to;
+              return (
+                <Link
+                  key={n.to}
+                  to={n.to}
+                  aria-current={on ? "page" : undefined}
+                  className={cn(
+                    "rounded-full px-4 py-1.5 text-[15px] text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+                    on && "bg-primary font-semibold text-primary-foreground hover:text-primary-foreground",
+                  )}
+                >
+                  {n.label}
+                </Link>
+              );
+            })}
+          </nav>
           <div className="flex items-center gap-1">
             <SettingsMenu theme={theme} setTheme={setTheme} />
-            <SyncButton compact />
+            <div className="hidden md:block">
+              <SyncButton />
+            </div>
+            <div className="md:hidden">
+              <SyncButton compact />
+            </div>
           </div>
-        </header>
+        </div>
+      </header>
 
-        <main id="main" className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 pt-6 pb-28 md:px-10 md:pt-10 md:pb-16">
-          {route.path === "/movimenti" ? <Movimenti /> : route.path === "/budget" ? <BudgetView /> : route.path === "/analisi" ? <Analisi /> : route.path === "/categorie" ? <Categorie /> : route.path === "/conti" ? <Conti /> : <Overview />}
-        </main>
-      </div>
+      <main id="main" className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-4 pb-28 md:px-10 md:pt-6 md:pb-16">
+        {route.path === "/movimenti" ? <Movimenti /> : route.path === "/budget" ? <BudgetView /> : route.path === "/analisi" ? <Analisi /> : route.path === "/categorie" ? <Categorie /> : route.path === "/conti" ? <Conti /> : <Overview />}
+      </main>
 
       <nav aria-label={t("Sezioni")} className="pb-safe fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-background/75 backdrop-blur-xl backdrop-saturate-150 md:hidden">
         {NAV.filter((n) => n.mobile).map((n) => {

@@ -105,6 +105,8 @@ export interface Status {
   savings_goal: number;
   variable_budget: number;
   variable_spent: number;
+  /** Variable spending of each day of the month up to today: index 0 is the 1st. */
+  variable_by_day: number[];
   reserved: number;
   available_month: number;
   available_per_day: number;

@@ -1,5 +1,7 @@
 # fine
 
+![fine: are you fine until the end of the month?](docs/images/cover.png)
+
 **English** · [Italiano](README.it.md)
 
 **Your AI knows how much you can still spend.** Bank transactions synced to your disk, categorized automatically, analyzed by the Claude or ChatGPT subscription you already have. Read-only, local, one Rust executable.
