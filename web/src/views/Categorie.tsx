@@ -1,8 +1,7 @@
 // Manage categories: create, rename, kind, icon, color, the rules that feed them,
 // delete (moving their transactions elsewhere = merge).
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, Loader2, Plus, Search, Sparkles, Trash2, Wand2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { ArrowRight, Loader2, Plus, Search, Trash2, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -79,30 +78,32 @@ export function Categorie() {
       ) : list.length === 0 ? (
         <Empty title={filter ? t("Nessuna categoria trovata.") : t("Nessuna categoria di questo tipo.")} action={<Button variant="outline" onClick={() => setEditing("new")}><Plus /> {t("Crea categoria")}</Button>} />
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {list.map((c) => {
-            const amount = spent.get(c.name.toLowerCase());
-            return (
-              <Card key={c.name} className="p-0 transition-shadow hover:shadow-md">
-                <button type="button" onClick={() => setEditing(c)} className="flex items-center gap-3 rounded-xl p-4 text-left focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none">
-                  <CategoryIcon category={c} className="size-11 rounded-xl text-xl" />
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="truncate font-medium">{c.name}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {plural(c.transactions, "movimento", "movimenti")} · {plural(c.rules, "regola", "regole")}
+        <Card className="gap-0 py-2">
+          <ul className="grid divide-y lg:grid-cols-2 lg:divide-y-0">
+            {list.map((c) => {
+              const amount = spent.get(c.name.toLowerCase());
+              return (
+                <li key={c.name} className="lg:border-b lg:odd:border-r">
+                  <button type="button" onClick={() => setEditing(c)} className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset">
+                    <CategoryIcon category={c} />
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate text-sm font-medium">{c.name}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {plural(c.transactions, "movimento", "movimenti")} · {plural(c.rules, "regola", "regole")}
+                      </span>
                     </span>
-                  </span>
-                  {amount !== undefined && (
-                    <span className="flex shrink-0 flex-col items-end">
-                      <span className="tabular text-sm font-medium">{euro(amount)}</span>
-                      <span className="text-[11px] text-muted-foreground">{t("questo mese")}</span>
-                    </span>
-                  )}
-                </button>
-              </Card>
-            );
-          })}
-        </div>
+                    {amount !== undefined && (
+                      <span className="flex shrink-0 flex-col items-end">
+                        <span className="tabular text-sm font-medium">{euro(amount)}</span>
+                        <span className="text-xs text-muted-foreground">{t("questo mese")}</span>
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
       )}
 
       <CategoryEditor
@@ -213,7 +214,7 @@ function CategoryEditor({
     >
       <div className="flex flex-col gap-5 pb-2">
         <div className="flex items-center gap-3">
-          <CategoryIcon category={preview} className="size-14 rounded-2xl text-2xl" />
+          <CategoryIcon category={preview} className="size-14 text-4xl" />
           <div className="flex flex-1 flex-col gap-1.5">
             <Label htmlFor="cat-name">{t("Nome")}</Label>
             <Input id="cat-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder={t("Es. Bicicletta")} autoFocus={!category} onKeyDown={(e) => e.key === "Enter" && save()} />
@@ -307,10 +308,7 @@ function CategoryEditor({
                   {rules.map((r) => (
                     <li key={r.id} className="flex items-center gap-2 px-3 py-2 text-sm">
                       <code className="min-w-0 flex-1 truncate font-mono text-xs">{r.pattern}</code>
-                      <Badge variant="outline" className="font-normal">
-                        {r.source === "ai" && <Sparkles />}
-                        {SOURCE[r.source] ?? r.source}
-                      </Badge>
+                      <span className="text-xs text-muted-foreground">{SOURCE[r.source] ?? r.source}</span>
                       <span className="tabular w-14 text-right text-xs text-muted-foreground">{plural(r.hits, "uso", "usi")}</span>
                       <Button variant="ghost" size="icon-sm" onClick={() => removeRule(r)} aria-label={t("Elimina la regola {rule}", { rule: r.pattern })}>
                         <Trash2 />

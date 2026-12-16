@@ -373,7 +373,7 @@ function TxRow({
           onChange={onQuickCategory}
           trigger={
             <button type="button" className="rounded-lg focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none" aria-label={t("Categoria di {name}: {category}. Cambia", { name: title, category: tx.category ?? t("da categorizzare") })}>
-              <CategoryIcon category={cat} className={cn("transition-transform hover:scale-105", !tx.category && "ring-2 ring-warning/60")} />
+              <CategoryIcon category={cat} className={cn(!tx.category && "ring-2 ring-warning/60")} />
             </button>
           }
         />

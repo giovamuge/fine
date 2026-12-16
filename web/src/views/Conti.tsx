@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { AlertTriangle, CheckCircle2, Clock, Landmark, MoreHorizontal, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Landmark, MoreHorizontal, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -22,7 +21,7 @@ import { cn } from "@/lib/utils";
 import { t, tn } from "@/lib/i18n";
 
 export function Conti() {
-  const { version, refresh, sync, runSync, clearSyncResult } = useApp();
+  const { version, refresh, sync, clearSyncResult } = useApp();
   const toast = useToast();
   const accounts = useAsync(() => api.accounts(), [version]);
   const [connect, setConnect] = useState<ConnectPreset | null>(null);
@@ -71,15 +70,9 @@ export function Conti() {
         title={t("Conti")}
         description={t("Banche collegate tramite Enable Banking (PSD2, sola lettura)")}
         actions={
-          <>
-            <Button variant="outline" onClick={runSync} disabled={sync.running || !accounts.data?.length}>
-              <RefreshCw className={cn(sync.running && "animate-spin")} />
-              {sync.running ? t("Sincronizzo…") : t("Sincronizza ora")}
-            </Button>
-            <Button onClick={() => setConnect({})}>
-              <Plus /> {t("Collega una banca")}
-            </Button>
-          </>
+          <Button onClick={() => setConnect({})}>
+            <Plus /> {t("Collega una banca")}
+          </Button>
         }
       />
 
@@ -190,39 +183,38 @@ function AccountCard({ a, onRenew, onRename, onRemove }: { a: AccountView; onRen
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div>
-          <div className="tabular text-3xl font-semibold tracking-tight">{a.balance === null ? "—" : money(a.balance, a.balance_currency ?? a.currency)}</div>
+          <div className="tabular text-3xl font-semibold">{a.balance === null ? "—" : money(a.balance, a.balance_currency ?? a.currency)}</div>
           {a.balance_at && <div className="text-xs text-muted-foreground">{t("al {date}", { date: fmtDateTime(a.balance_at) })}</div>}
           {a.iban && <div className="mt-1 font-mono text-xs tracking-wide text-muted-foreground">{a.iban}</div>}
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          {a.last_sync_at === null ? (
-            <Badge variant="outline" className="border-warning/40 text-warning">
-              <Clock /> {t("Mai sincronizzato")}
-            </Badge>
-          ) : failed ? (
-            <Badge variant="destructive">
-              <AlertTriangle /> {t("Sincronizzazione fallita {when}", { when: relativeTime(a.last_sync_at) })}
-            </Badge>
-          ) : (
-            <Badge variant="outline" className="border-positive/30 text-positive">
-              <CheckCircle2 /> {t("Sincronizzato {when}", { when: relativeTime(a.last_sync_at) })}
-            </Badge>
-          )}
-          {days === null ? (
-            <Badge variant="outline">{t("Consenso: —")}</Badge>
-          ) : consentBad ? (
-            <Badge variant="destructive">
-              <AlertTriangle /> {t("Consenso scaduto il {date}", { date: fmtDate(a.consent_valid_until ?? "") })}
-            </Badge>
-          ) : consentWarn ? (
-            <Badge variant="outline" className="border-warning/40 text-warning">
-              <AlertTriangle /> {days === 0 ? t("Consenso scade oggi") : tn(days, "Consenso scade tra {n} giorno", "Consenso scade tra {n} giorni", { n: integer(days) })}
-            </Badge>
-          ) : (
-            <Badge variant="outline">{t("Consenso fino al {date}", { date: fmtDate(a.consent_valid_until ?? "") })}</Badge>
-          )}
-          <Badge variant="secondary">{plural(a.transactions, "movimento", "movimenti")}</Badge>
-        </div>
+        <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
+          <li className="flex items-center gap-2">
+            <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", a.last_sync_at === null ? "bg-warning" : failed ? "bg-destructive" : "bg-positive")} />
+            {a.last_sync_at === null
+              ? t("Mai sincronizzato")
+              : failed
+                ? t("Sincronizzazione fallita {when}", { when: relativeTime(a.last_sync_at) })
+                : t("Sincronizzato {when}", { when: relativeTime(a.last_sync_at) })}
+          </li>
+          <li className="flex items-center gap-2">
+            <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", consentBad ? "bg-destructive" : consentWarn ? "bg-warning" : "bg-muted-foreground/40")} />
+            <span className={cn(consentBad && "text-destructive", consentWarn && "text-warning")}>
+              {days === null
+                ? t("Consenso: —")
+                : consentBad
+                  ? t("Consenso scaduto il {date}", { date: fmtDate(a.consent_valid_until ?? "") })
+                  : consentWarn
+                    ? days === 0
+                      ? t("Consenso scade oggi")
+                      : tn(days, "Consenso scade tra {n} giorno", "Consenso scade tra {n} giorni", { n: integer(days) })
+                    : t("Consenso fino al {date}", { date: fmtDate(a.consent_valid_until ?? "") })}
+            </span>
+          </li>
+          <li className="flex items-center gap-2">
+            <span aria-hidden="true" className="size-2 shrink-0" />
+            {plural(a.transactions, "movimento", "movimenti")}
+          </li>
+        </ul>
         {failed && a.last_sync_error && (
           <p className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive" role="alert">
             <strong>{t("Errore:")}</strong> {a.last_sync_error}

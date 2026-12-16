@@ -28,7 +28,7 @@ export function Runway({
   const showLabel = (d: number) => d === 1 || d === today || d === daysInMonth || (d % 5 === 0 && Math.abs(d - today) > 1 && daysInMonth - d > 1);
   return (
     <div role="img" aria-label={label} className="flex flex-col gap-2">
-      <div className="grid h-40 items-end gap-[3px] sm:h-48 sm:gap-1.5" style={{ gridTemplateColumns: `repeat(${daysInMonth}, minmax(0, 1fr))` }}>
+      <div className="grid h-40 items-end gap-0.5 sm:h-48 sm:gap-1.5" style={{ gridTemplateColumns: `repeat(${daysInMonth}, minmax(0, 1fr))` }}>
         {Array.from({ length: daysInMonth }, (_, i) => {
           const d = i + 1;
           const v = spent[i] ?? 0;
@@ -37,7 +37,7 @@ export function Runway({
               <div
                 key={d}
                 title={`${d}: ${euro(v)}`}
-                className={cn("min-h-[3px] rounded-[4px]", pace > 0 && v > pace * 1.3 ? "bg-warning" : "bg-muted-foreground/70")}
+                className={cn("min-h-1 rounded-sm", pace > 0 && v > pace * 1.3 ? "bg-warning" : "bg-muted-foreground/70")}
                 style={{ height: h(v) }}
               />
             );
@@ -45,15 +45,15 @@ export function Runway({
           if (d === today) {
             return (
               <div key={d} className="relative h-full" title={`${t("oggi")}: ${euro(v)}`}>
-                <div className="absolute inset-x-0 bottom-0 rounded-[4px] border-2 border-foreground" style={{ height: h(Math.max(perDay, v)) }} />
-                <div className="absolute inset-x-0 bottom-0 rounded-[3px] bg-muted-foreground/70" style={{ height: h(v) }} />
+                <div className="absolute inset-x-0 bottom-0 rounded-sm border-2 border-foreground" style={{ height: h(Math.max(perDay, v)) }} />
+                <div className="absolute inset-x-0 bottom-0 rounded-sm bg-muted-foreground/70" style={{ height: h(v) }} />
               </div>
             );
           }
           return (
             <div
               key={d}
-              className="rounded-[4px] opacity-70"
+              className="rounded-sm opacity-70"
               style={{ height: h(perDay), backgroundImage: "repeating-linear-gradient(135deg, var(--positive) 0 2px, transparent 2px 7px)" }}
             />
           );
