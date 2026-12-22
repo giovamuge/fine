@@ -47,6 +47,8 @@ jobs:
           - { os: macos-latest, target: x86_64-apple-darwin }
           - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu }
           - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc }
+          - { os: windows-11-arm, target: aarch64-pc-windows-msvc }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -61,14 +63,24 @@ jobs:
         env:
           FINE_RELEASE_VERSION: ${{ needs.version.outputs.version }}
       - name: Package
+        if: runner.os != 'Windows'
         run: |
           name=fine-${{ matrix.target }}
           tar -czf $name.tar.gz -C target/${{ matrix.target }}/release fine
           shasum -a 256 $name.tar.gz > $name.tar.gz.sha256
+      # Windows: a zip with fine.exe, which install.ps1 downloads; same checksum format.
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $name = "fine-${{ matrix.target }}"
+          Compress-Archive -Path "target/${{ matrix.target }}/release/fine.exe" -DestinationPath "$name.zip"
+          $hash = (Get-FileHash -Algorithm SHA256 "$name.zip").Hash.ToLower()
+          [IO.File]::WriteAllText("$PWD/$name.zip.sha256", "$hash  $name.zip`n")
       - uses: actions/upload-artifact@v4
         with:
           name: fine-${{ matrix.target }}
-          path: fine-${{ matrix.target }}.tar.gz*
+          path: fine-${{ matrix.target }}.*
   release:
     needs: [version, build]
     runs-on: ubuntu-latest
@@ -78,4 +90,4 @@ jobs:
           merge-multiple: true
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v${{ needs.version.outputs.version }}" fine-*.tar.gz* --repo "${{ github.repository }}" --target "${{ github.sha }}" --generate-notes
+        run: gh release create "v${{ needs.version.outputs.version }}" fine-*.tar.gz* fine-*.zip* --repo "${{ github.repository }}" --target "${{ github.sha }}" --generate-notes

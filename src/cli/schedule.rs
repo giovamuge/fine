@@ -1,5 +1,5 @@
 //! Background schedule: sync every 6 hours, a daily notification and the dashboard,
-//! with launchd on macOS and cron elsewhere.
+//! with launchd on macOS, Task Scheduler on Windows and cron elsewhere.
 
 use std::io::Write;
 
@@ -76,6 +76,97 @@ pub fn launchd_plist(
 
 pub fn sync_times() -> Vec<(u32, u32)> {
     SYNC_HOURS.iter().map(|h| (*h, SYNC_MINUTE)).collect()
+}
+
+/// Task Scheduler folder of fine's tasks on Windows (`\fine\sync` and so on).
+const WINDOWS_TASKS: [&str; 3] = ["sync", "notify", "serve"];
+
+fn windows_task_name(command: &str) -> String {
+    format!("\\fine\\{command}")
+}
+
+/// Task Scheduler definition running `fine <command>` at the given (hour, minute) times, like the
+/// launchd agent: a run missed while the PC was off starts as soon as it is back. With no times it
+/// is a service instead: started at logon and restarted if it stops. It runs in a hidden console
+/// (`conhost --headless`), so no window flashes up, and appends its output to `log`.
+pub fn windows_task_xml(
+    exe: &str,
+    command: &str,
+    times: &[(u32, u32)],
+    env: &[(&str, String)],
+    log: &str,
+    user: &str,
+) -> String {
+    let triggers = if times.is_empty() {
+        format!(
+            "    <LogonTrigger><UserId>{}</UserId></LogonTrigger>\n",
+            xml_escape(user)
+        )
+    } else {
+        times
+            .iter()
+            .map(|(h, m)| {
+                format!(
+                    "    <CalendarTrigger><StartBoundary>2025-01-01T{h:02}:{m:02}:00</StartBoundary><ScheduleByDay><DaysInterval>1</DaysInterval></ScheduleByDay></CalendarTrigger>\n"
+                )
+            })
+            .collect()
+    };
+    let (limit, restart) = if times.is_empty() {
+        (
+            "PT0S",
+            "    <RestartOnFailure><Interval>PT1M</Interval><Count>999</Count></RestartOnFailure>\n",
+        )
+    } else {
+        ("PT1H", "")
+    };
+    // cmd /c "..." drops the outer quotes and runs the rest as written.
+    let set: String = env
+        .iter()
+        .map(|(k, v)| format!("set \"{k}={v}\" && "))
+        .collect();
+    let line = format!("/d /c \"{set}\"{exe}\" {command} >> \"{log}\" 2>&1\"");
+    format!(
+        r#"<?xml version="1.0" encoding="UTF-16"?>
+<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <RegistrationInfo><Description>fine {command}</Description></RegistrationInfo>
+  <Triggers>
+{triggers}  </Triggers>
+  <Principals>
+    <Principal id="Author"><UserId>{user}</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal>
+  </Principals>
+  <Settings>
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <StartWhenAvailable>true</StartWhenAvailable>
+    <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>
+    <ExecutionTimeLimit>{limit}</ExecutionTimeLimit>
+{restart}  </Settings>
+  <Actions Context="Author">
+    <Exec><Command>conhost.exe</Command><Arguments>--headless cmd.exe {line}</Arguments></Exec>
+  </Actions>
+</Task>
+"#,
+        user = xml_escape(user),
+        line = xml_escape(&line),
+    )
+}
+
+/// The current Windows user as Task Scheduler names it (`DOMAIN\user`).
+fn windows_user() -> Result<String> {
+    let user = std::env::var("USERNAME").context("USERNAME")?;
+    Ok(match std::env::var("USERDOMAIN") {
+        Ok(domain) if !domain.is_empty() => format!("{domain}\\{user}"),
+        _ => user,
+    })
+}
+
+fn schtasks(args: &[&str]) -> Result<std::process::Output> {
+    Command::new("schtasks")
+        .args(args)
+        .output()
+        .context("schtasks")
 }
 
 /// The labels of the launchd jobs and the crontab lines fine owns end like this.
@@ -168,34 +259,52 @@ pub fn install_schedule(
                 );
             }
         }
-        let hours = SYNC_HOURS
-            .iter()
-            .map(|h| format!("{h:02}:{SYNC_MINUTE:02}"))
-            .collect::<Vec<_>>()
-            .join(", ");
-        let (h, m) = NOTIFY_TIME;
-        Ok(format!(
-            "{}{}{}",
-            tr!(
-                "launchd: sync alle {hours} ogni giorno",
-                "launchd: sync at {hours} every day"
-            ),
-            if notify {
-                tr!(
-                    ", notifica alle {h:02}:{m:02}",
-                    ", notification at {h:02}:{m:02}"
-                )
-            } else {
-                String::new()
-            },
-            if dashboard {
-                tr!(
-                    ", dashboard sempre attiva su http://127.0.0.1:7878",
-                    ", dashboard always on at http://127.0.0.1:7878"
-                )
-            } else {
-                String::new()
+        Ok(format!("launchd: {}", summary(notify, dashboard)))
+    } else if cfg!(windows) {
+        let user = windows_user()?;
+        let env: Vec<_> = env.into_iter().filter(|(k, _)| *k != "PATH").collect();
+        let mut jobs = vec![("sync", sync_times())];
+        if notify {
+            jobs.push(("notify", vec![NOTIFY_TIME]));
+        }
+        if dashboard {
+            jobs.push(("serve", vec![]));
+        }
+        for (cmd, times) in jobs {
+            let name = windows_task_name(cmd);
+            // schtasks reads the definition as UTF-16 with its byte order mark.
+            let xml = windows_task_xml(&exe, cmd, &times, &env, &log, &user);
+            let bytes: Vec<u8> = std::iter::once(0xFEFF_u16)
+                .chain(xml.encode_utf16())
+                .flat_map(u16::to_le_bytes)
+                .collect();
+            let file = paths.dir.join(format!("task-{cmd}.xml"));
+            std::fs::write(&file, bytes)?;
+            let out = schtasks(&[
+                "/Create",
+                "/TN",
+                &name,
+                "/XML",
+                &file.to_string_lossy(),
+                "/F",
+            ]);
+            let _ = std::fs::remove_file(&file);
+            let out = out?;
+            if !out.status.success() {
+                bail!(
+                    "schtasks /Create {name}: {}",
+                    String::from_utf8_lossy(&out.stderr).trim()
+                );
             }
+            if times.is_empty() {
+                // Like launchd's RunAtLoad: the dashboard starts now, not at the next logon.
+                let _ = schtasks(&["/Run", "/TN", &name]);
+            }
+        }
+        Ok(tr!(
+            "Utilità di pianificazione: {}",
+            "Task Scheduler: {}",
+            summary(notify, dashboard)
         ))
     } else if cfg!(unix) {
         let env: String = env.iter().map(|(k, v)| format!("{k}='{v}' ")).collect();
@@ -236,11 +345,41 @@ pub fn install_schedule(
         bail!(
             "{}",
             tr!(
-                "pianificazione automatica non supportata su questo sistema: usa l'Utilità di pianificazione con `fine sync` ogni 6 ore",
-                "automatic scheduling is not supported on this system: use Task Scheduler to run `fine sync` every 6 hours"
+                "pianificazione automatica non supportata su questo sistema: esegui `fine sync` ogni 6 ore con lo scheduler del sistema",
+                "automatic scheduling is not supported on this system: run `fine sync` every 6 hours with the system's scheduler"
             )
         )
     }
+}
+
+/// What the launchd and Task Scheduler jobs do, in words.
+fn summary(notify: bool, dashboard: bool) -> String {
+    let hours = SYNC_HOURS
+        .iter()
+        .map(|h| format!("{h:02}:{SYNC_MINUTE:02}"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let (h, m) = NOTIFY_TIME;
+    format!(
+        "{}{}{}",
+        tr!("sync alle {hours} ogni giorno", "sync at {hours} every day"),
+        if notify {
+            tr!(
+                ", notifica alle {h:02}:{m:02}",
+                ", notification at {h:02}:{m:02}"
+            )
+        } else {
+            String::new()
+        },
+        if dashboard {
+            tr!(
+                ", dashboard sempre attiva su http://127.0.0.1:7878",
+                ", dashboard always on at http://127.0.0.1:7878"
+            )
+        } else {
+            String::new()
+        }
+    )
 }
 
 pub fn remove_schedule() -> Result<()> {
@@ -252,6 +391,12 @@ pub fn remove_schedule() -> Result<()> {
                 .args(["bootout", &format!("{domain}/{label}")])
                 .output();
             let _ = std::fs::remove_file(agents.join(format!("{label}.plist")));
+        }
+    } else if cfg!(windows) {
+        for cmd in WINDOWS_TASKS {
+            let name = windows_task_name(cmd);
+            let _ = schtasks(&["/End", "/TN", &name]);
+            let _ = schtasks(&["/Delete", "/TN", &name, "/F"]);
         }
     } else if cfg!(unix) {
         write_crontab(&crontab_without_fine())?;
@@ -296,5 +441,28 @@ mod tests {
         );
         assert!(service.contains("<key>KeepAlive</key><true/>"));
         assert!(!service.contains("StartCalendarInterval"));
+
+        let task = windows_task_xml(
+            r"C:\Users\a&b\fine.exe",
+            "sync",
+            &sync_times(),
+            &[("FINE_DATA_DIR", r"D:\fine".into())],
+            r"C:\Users\a&b\.fine\schedule.log",
+            r"PC\a&b",
+        );
+        for h in hours {
+            assert!(task.contains(&format!(
+                "<StartBoundary>2025-01-01T{h:02}:{SYNC_MINUTE:02}:00"
+            )));
+        }
+        assert!(task.contains("<UserId>PC\\a&amp;b</UserId>"));
+        assert!(task.contains(
+            r#"--headless cmd.exe /d /c "set "FINE_DATA_DIR=D:\fine" &amp;&amp; "C:\Users\a&amp;b\fine.exe" sync &gt;&gt; "C:\Users\a&amp;b\.fine\schedule.log" 2&gt;&amp;1""#
+        ));
+        assert!(!task.contains("LogonTrigger"));
+        let service = windows_task_xml("fine.exe", "serve", &[], &[], "l", "u");
+        assert!(service.contains("<LogonTrigger><UserId>u</UserId></LogonTrigger>"));
+        assert!(service.contains("<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>"));
+        assert!(service.contains("RestartOnFailure"));
     }
 }

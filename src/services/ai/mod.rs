@@ -11,7 +11,7 @@ use std::collections::HashMap;
 
 use serde::Serialize;
 
-pub use backend::Backend;
+pub use backend::{Backend, find_in_path};
 use prompt::{Answer, Group};
 
 use crate::domain::text;
