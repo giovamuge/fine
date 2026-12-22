@@ -1,5 +1,5 @@
-/* Hallmark · v2.0.0 · system: docs/design.md (Pista, locked) · shape: product-led, hero text over the real dashboard · job: try (install command as the action) · genre: modern-minimal · signature: the real overview with the month's runway, light or dark with the system · material: real screenshots of a made-up database, README facts · absent: metrics, quotes, logos */
-/* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V3 · weakest: V, the ask list and the facts share one rhythm; the flow band and the screenshot strip break it */
+/* Hallmark · v2.0.0 · system: docs/design.md (Pista, locked) · shape: split hero, then the runway band · job: try (install command as the action) · genre: modern-minimal · signature: the month's runway, drawn big, with a conversation that answers in the hero · material: made-up figures drawn in code, README facts · absent: screenshots, metrics, quotes, logos */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: R, the ask list and the facts still share a quiet rhythm; the inverse panels carry the contrast */
 
 :root {
   color-scheme: light dark;
@@ -11,15 +11,29 @@
   --tint: oklch(92% 0.012 70);
   --line: oklch(22% 0.015 55 / 10%);
   --sage: oklch(50% 0.11 152);
+  --ember: oklch(56% 0.16 42);
   --ring: oklch(52% 0.11 152);
 
+  /* The inverse panel: the conversation and the install band never share the page's ground. */
+  --panel: oklch(20% 0.014 55);
+  --panel-raised: oklch(26% 0.015 55);
+  --panel-ink: oklch(95% 0.01 75);
+  --panel-muted: oklch(72% 0.02 65);
+  --panel-line: oklch(100% 0 0 / 10%);
+  --panel-sage: oklch(78% 0.09 150);
+
+  /* The runway's marks. */
+  --bar: oklch(70% 0.015 65);
+  --hatch-bg: oklch(50% 0.11 152 / 10%);
+  --hatch: oklch(50% 0.11 152 / 55%);
+
   --font: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
-  --mono: "Geist Mono Variable", ui-monospace, "SF Mono", monospace;
+  --mono: ui-monospace, "SF Mono", "Geist Mono Variable", monospace;
 
   --wrap: 72rem;
   --gutter: clamp(20px, 4vw, 40px);
   --r-control: 12px;
-  --r-card: 22px;
+  --r-card: 24px;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
@@ -33,7 +47,19 @@
     --tint: oklch(28% 0.014 55);
     --line: oklch(100% 0 0 / 9%);
     --sage: oklch(78% 0.09 150);
+    --ember: oklch(74% 0.15 45);
     --ring: oklch(78% 0.09 150);
+
+    --panel: oklch(95% 0.01 75);
+    --panel-raised: oklch(90% 0.012 72);
+    --panel-ink: oklch(22% 0.015 55);
+    --panel-muted: oklch(45% 0.02 60);
+    --panel-line: oklch(22% 0.015 55 / 12%);
+    --panel-sage: oklch(48% 0.11 152);
+
+    --bar: oklch(48% 0.016 60);
+    --hatch-bg: oklch(78% 0.09 150 / 8%);
+    --hatch: oklch(78% 0.09 150 / 50%);
   }
 }
 
@@ -80,12 +106,6 @@ ul {
   list-style: none;
 }
 
-img {
-  display: block;
-  max-width: 100%;
-  height: auto;
-}
-
 a {
   color: inherit;
 }
@@ -119,6 +139,10 @@ code {
   top: 12px;
 }
 
+.stop {
+  color: var(--sage);
+}
+
 /* ---------- nav ---------- */
 .nav {
   display: flex;
@@ -136,8 +160,7 @@ code {
   text-decoration: none;
 }
 
-.mark span,
-.stop {
+.mark span {
   color: var(--sage);
 }
 
@@ -172,19 +195,19 @@ code {
   background: color-mix(in oklch, var(--ink) 86%, var(--ground));
 }
 
-/* ---------- hero ---------- */
+/* ---------- hero: the claim, and the conversation that proves it ---------- */
 .hero {
-  padding-top: clamp(32px, 6vh, 64px);
-}
-
-.hero-text {
-  max-width: 62rem;
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  gap: 64px;
+  align-items: center;
+  padding-block: clamp(40px, 8vh, 96px) clamp(64px, 10vh, 112px);
 }
 
 h1 {
-  font-size: clamp(48px, 7.2vw, 88px);
+  font-size: clamp(48px, 6.4vw, 80px);
   font-weight: 800;
-  line-height: 0.95;
+  line-height: 0.96;
   letter-spacing: -0.045em;
   overflow-wrap: break-word;
   min-width: 0;
@@ -192,18 +215,14 @@ h1 {
 }
 
 .lede {
-  margin-top: 20px;
-  font-size: clamp(19px, 2vw, 22px);
+  margin-top: 24px;
+  font-size: clamp(19px, 1.8vw, 22px);
   color: var(--muted);
-  max-width: 36rem;
+  max-width: 30rem;
   text-wrap: pretty;
 }
 
-.hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 24px;
+.hero .cmd {
   margin-top: 32px;
 }
 
@@ -255,6 +274,8 @@ h1 {
 }
 
 .link {
+  display: inline-block;
+  margin-top: 20px;
   font-weight: 500;
   text-underline-offset: 4px;
   text-decoration-color: var(--line);
@@ -265,16 +286,71 @@ h1 {
   text-decoration-color: currentColor;
 }
 
-.hero-shot img {
-  margin-top: clamp(40px, 6vh, 64px);
-  width: 100%;
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 28px;
+  background: var(--panel);
+  color: var(--panel-ink);
   border-radius: var(--r-card);
-  border: 1px solid var(--line);
+  font-size: 16px;
+  line-height: 1.5;
 }
 
-/* ---------- sections ---------- */
-main > section + section {
-  margin-top: clamp(96px, 12vw, 160px);
+.turn p + p,
+.turn p + ul {
+  margin-top: 8px;
+}
+
+.you {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: 12px 16px;
+  background: var(--panel-raised);
+  border-radius: 18px 18px 4px 18px;
+}
+
+.ai {
+  max-width: 94%;
+}
+
+.ai strong {
+  color: var(--panel-sage);
+  font-weight: 700;
+}
+
+.tool code {
+  font-size: 13px;
+  color: var(--panel-muted);
+}
+
+.subs {
+  border-top: 1px solid var(--panel-line);
+}
+
+.subs li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--panel-line);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+/* ---------- the runway: the signature, set big ---------- */
+.runway {
+  padding-block: clamp(72px, 9vw, 128px);
+  background: var(--surface);
+  border-block: 1px solid var(--line);
+}
+
+.runway .chart {
+  margin-top: 48px;
 }
 
 h2 {
@@ -287,18 +363,120 @@ h2 {
   text-wrap: balance;
 }
 
+.runway-text p,
 .section-head p {
   margin-top: 16px;
   color: var(--muted);
   font-size: 19px;
   max-width: 32rem;
+  text-wrap: pretty;
+}
+
+.chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.bar-spent {
+  fill: var(--bar);
+}
+
+.bar-over {
+  fill: var(--ember);
+}
+
+.bar-left {
+  fill: url(#hatch);
+}
+
+.hatch-bg {
+  fill: var(--hatch-bg);
+}
+
+.hatch-line {
+  stroke: var(--hatch);
+  stroke-width: 2.5;
+}
+
+.bar-today {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.axis {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.tick {
+  fill: var(--muted);
+  font: 500 20px var(--font);
+}
+
+.tick.now {
+  fill: var(--ink);
+  font-weight: 700;
+}
+
+.chart figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 32px;
+  margin-top: 24px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.key {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.key-spent {
+  background: var(--bar);
+}
+
+.key-over {
+  background: var(--ember);
+}
+
+.key-left {
+  background: repeating-linear-gradient(45deg, var(--hatch) 0 2px, var(--hatch-bg) 2px 5px);
+}
+
+.foot {
+  font-weight: 600;
+  color: var(--sage);
+}
+
+/* ---------- sections ---------- */
+.ask,
+.how {
+  margin-top: clamp(96px, 12vw, 160px);
 }
 
 /* Ask: what people type, set big; the tool it calls, quiet. */
 .ask {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: 48px;
+  gap: 64px;
 }
 
 .ask-list li {
@@ -332,13 +510,7 @@ h2 {
   color: var(--muted);
 }
 
-/* How: one band, the flow as a line from your AI to your disk. */
-.how {
-  padding-block: clamp(64px, 8vw, 112px);
-  background: var(--surface);
-  border-block: 1px solid var(--line);
-}
-
+/* How: the path from your AI to your disk, then the plain facts. */
 .flow {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -350,17 +522,17 @@ h2 {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding-top: 28px;
+  padding-top: 32px;
   padding-right: 24px;
 }
 
 .flow li::before {
   content: "";
   position: absolute;
-  top: 6px;
+  top: 4px;
   left: 0;
-  width: 13px;
-  height: 13px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   background: var(--ink);
 }
@@ -373,9 +545,9 @@ h2 {
   content: "";
   position: absolute;
   top: 12px;
-  left: 20px;
+  left: 24px;
   right: 8px;
-  border-top: 1px solid var(--line);
+  border-top: 2px solid var(--line);
 }
 
 .flow strong {
@@ -404,73 +576,30 @@ h2 {
 .facts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 48px;
+  gap: 40px 64px;
   margin-top: 64px;
 }
 
-.facts dt,
-.privacy dt {
+.facts dt {
   font-weight: 700;
   font-size: 18px;
 }
 
-.facts dd,
-.privacy dd {
+.facts dd {
   margin-top: 8px;
   color: var(--muted);
 }
 
-/* Screens: the real dashboard, light or dark with the system. */
-.screens-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 15rem);
-  gap: 48px;
-  align-items: start;
-  margin-top: 48px;
-}
-
-.strip {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 86%;
-  gap: 24px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  padding-bottom: 12px;
-  scrollbar-color: var(--line) transparent;
-}
-
-.strip li {
-  scroll-snap-align: start;
-  min-width: 0;
-}
-
-.strip img,
-.phone img {
-  border-radius: var(--r-card);
-  border: 1px solid var(--line);
-}
-
-figcaption {
-  margin-top: 12px;
-  font-size: 15px;
-  color: var(--muted);
-}
-
-/* Privacy: four plain facts. */
-.privacy dl {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 40px 48px;
-  margin-top: 48px;
-  max-width: 60rem;
-}
-
-/* Install: the action again, as the three commands it really is. */
+/* Install: the action again, on the inverse panel. */
 .install {
-  padding-block: clamp(64px, 8vw, 112px);
-  background: var(--surface);
-  border-block: 1px solid var(--line);
+  margin-top: clamp(96px, 12vw, 160px);
+  padding-block: clamp(72px, 9vw, 128px);
+  background: var(--panel);
+  color: var(--panel-ink);
+}
+
+.install .section-head p {
+  color: var(--panel-muted);
 }
 
 .steps {
@@ -485,7 +614,6 @@ figcaption {
   counter-increment: step;
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr);
-  grid-template-rows: auto auto;
   column-gap: 16px;
   row-gap: 8px;
 }
@@ -497,32 +625,42 @@ figcaption {
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.04em;
-  color: var(--muted);
+  color: var(--panel-muted);
 }
 
 .step-note {
   font-weight: 600;
 }
 
-.steps .cmd {
-  background: var(--ground);
+.install .cmd {
+  background: var(--panel-raised);
+  border-color: var(--panel-line);
+}
+
+.install .copy {
+  background: var(--panel);
+  color: var(--panel-ink);
+}
+
+.install .copy:hover {
+  background: color-mix(in oklch, var(--panel) 80%, var(--panel-ink));
 }
 
 .button {
   display: inline-block;
-  white-space: nowrap;
   margin-top: 40px;
   padding: 12px 20px;
   border-radius: 999px;
-  background: var(--ink);
-  color: var(--ink-on);
+  background: var(--panel-ink);
+  color: var(--panel);
   font-weight: 600;
+  white-space: nowrap;
   text-decoration: none;
   transition: background-color 150ms var(--ease), transform 100ms var(--ease);
 }
 
 .button:hover {
-  background: color-mix(in oklch, var(--ink) 86%, var(--ground));
+  background: color-mix(in oklch, var(--panel-ink) 86%, var(--panel));
 }
 
 .button:active {
@@ -565,19 +703,15 @@ figcaption {
 }
 
 /* ---------- small screens ---------- */
-@media (max-width: 860px) {
-  .ask,
-  .screens-grid {
+@media (max-width: 960px) {
+  .hero,
+  .ask {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .phone {
-    max-width: 16rem;
+    gap: 48px;
   }
 
   .flow,
-  .facts,
-  .privacy dl {
+  .facts {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -591,13 +725,12 @@ figcaption {
 }
 
 @media (max-width: 640px) {
-  .hero-shot img {
-    max-width: 22rem;
-    margin-inline: auto;
-  }
-
   .nav nav a:not(.nav-action):not([hreflang]) {
     display: none;
+  }
+
+  .chat {
+    padding: 20px;
   }
 }
 

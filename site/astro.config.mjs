@@ -17,7 +17,7 @@ export default defineConfig({
     starlight({
       title: "fine",
       description: "Personal finance on your own bank data, read by the AI you already use: what's left to spend, budgets, automatic categorization. Self-hosted, local, open source.",
-      logo: { src: "./src/assets/logo.svg", replacesTitle: false, alt: "" },
+      components: { SiteTitle: "./src/components/SiteTitle.astro" },
       favicon: "/favicon.svg",
       defaultLocale: "root",
       locales: {

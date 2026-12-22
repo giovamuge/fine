@@ -1,5 +1,6 @@
 ---
 // The landing page, in either language. Light and dark follow the system, as the dashboard does.
+// No screenshots: the conversation and the runway are drawn here, with made-up figures.
 import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/geist-mono";
 // Inlined: one small stylesheet, no extra request before the first paint.
@@ -11,13 +12,39 @@ interface Props {
 }
 const { lang } = Astro.props;
 const c = copy[lang];
+const other = lang === "en" ? "it" : "en";
 const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 const home = lang === "en" ? base : `${base}it/`;
 const docs = lang === "en" ? `${base}docs/` : `${base}it/docs/`;
 const REPO = "https://github.com/giovamuge/fine";
+const INSTALL = "curl -fsSL https://raw.githubusercontent.com/giovamuge/fine/main/install.sh | sh";
 const site = Astro.site!.toString().replace(/\/$/, "");
 const url = (path: string) => `${site}${path}`;
 
+// The runway: December, today is the 22nd. Spending per past day (made up), the even pace and
+// what each remaining day can take, as in the dashboard's chart (docs/design.md, "The runway").
+const spent = [38, 12, 64, 0, 41, 96, 22, 18, 55, 0, 31, 47, 108, 26, 9, 44, 0, 58, 35, 71, 14];
+const days = 31;
+const todayIdx = spent.length; // 0-based index of the 22nd
+const todaySpent = 23;
+const allowance = 75;
+const pace = 52;
+const max = 110;
+const W = 1000;
+const H = 320;
+const step = W / days;
+const barW = step * 0.62;
+const y = (v: number) => H - (v / max) * H;
+const bars = Array.from({ length: days }, (_, i) => {
+  const x = i * step + (step - barW) / 2;
+  if (i < todayIdx) {
+    const v = spent[i];
+    return { x, kind: v > pace * 1.3 ? "over" : "spent", top: y(Math.max(v, 1.5)), fill: 0 };
+  }
+  if (i === todayIdx) return { x, kind: "today", top: y(allowance), fill: y(todaySpent) };
+  return { x, kind: "left", top: y(allowance), fill: 0 };
+});
+const ticks = [1, 8, 15, 22, 31];
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -73,7 +100,7 @@ const jsonLd = {
       <nav aria-label={lang === "en" ? "Site" : "Sito"}>
         <a href={docs}>{c.nav.docs}</a>
         <a href={REPO}>GitHub</a>
-        <a href={`${base}${c.nav.otherHref}`} hreflang={lang === "en" ? "it" : "en"} lang={lang === "en" ? "it" : "en"}>{c.nav.other}</a>
+        <a href={`${base}${c.nav.otherHref}`} hreflang={other} lang={other}>{c.nav.other}</a>
         <a class="nav-action" href="#install">{c.nav.install}</a>
       </nav>
     </header>
@@ -83,13 +110,81 @@ const jsonLd = {
         <div class="hero-text">
           <h1 id="hero-head">{c.hero.head}<span class="stop">.</span></h1>
           <p class="lede">{c.hero.line}</p>
-          <div class="hero-actions">
-            <div class="cmd">
-              <code>curl -fsSL https://raw.githubusercontent.com/giovamuge/fine/main/install.sh | sh</code>
-              <button type="button" class="copy" hidden data-copy="curl -fsSL https://raw.githubusercontent.com/giovamuge/fine/main/install.sh | sh" data-done={c.hero.copied}>{c.hero.copy}</button>
-            </div>
-            <a class="link" href={docs}>{c.hero.docs}</a>
+          <div class="cmd">
+            <code>{INSTALL}</code>
+            <button type="button" class="copy" hidden data-copy={INSTALL} data-done={c.hero.copied}>{c.hero.copy}</button>
           </div>
+          <a class="link" href={docs}>{c.hero.docs}</a>
+        </div>
+
+        <figure class="chat" aria-label={c.chat.label}>
+          <div class="turn you"><p>{c.chat.q1}</p></div>
+          <div class="turn ai">
+            <p class="tool"><code>fine: status</code></p>
+            <p>{c.chat.a1[0]}<strong>{c.chat.a1[1]}</strong>{c.chat.a1[2]}</p>
+          </div>
+          <div class="turn you"><p>{c.chat.q2}</p></div>
+          <div class="turn ai">
+            <p class="tool"><code>fine: recurring</code></p>
+            <p>{c.chat.a2}</p>
+            <ul class="subs">
+              {
+                c.chat.subs.map((s) => (
+                  <li>
+                    <span>{s.name}</span>
+                    <span class="num">{s.amount}</span>
+                  </li>
+                ))
+              }
+            </ul>
+          </div>
+        </figure>
+      </section>
+
+      <section class="runway" aria-labelledby="runway-head">
+        <div class="wrap">
+          <div class="runway-text">
+            <h2 id="runway-head">{c.runway.head}<span class="stop">.</span></h2>
+            <p>{c.runway.lead}</p>
+          </div>
+          <figure class="chart">
+            <svg viewBox={`0 -8 ${W} ${H + 44}`} role="img" aria-label={c.runway.label}>
+              <defs>
+                <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                  <rect width="8" height="8" class="hatch-bg" />
+                  <line x1="0" y1="0" x2="0" y2="8" class="hatch-line" />
+                </pattern>
+              </defs>
+              {
+                bars.map((b) =>
+                  b.kind === "today" ? (
+                    <g>
+                      <rect x={b.x} y={b.top} width={barW} height={H - b.top} rx="6" class="bar-today" />
+                      <rect x={b.x} y={b.fill} width={barW} height={H - b.fill} rx="6" class="bar-spent" />
+                    </g>
+                  ) : (
+                    <rect x={b.x} y={b.top} width={barW} height={H - b.top} rx="6" class={`bar-${b.kind}`} />
+                  ),
+                )
+              }
+              <line x1="0" x2={W} y1={H} y2={H} class="axis" />
+              {
+                ticks.map((d) => (
+                  <text x={(d - 1) * step + step / 2} y={H + 32} text-anchor="middle" class={d === todayIdx + 1 ? "tick now" : "tick"}>
+                    {d === todayIdx + 1 ? c.runway.today : d}
+                  </text>
+                ))
+              }
+            </svg>
+            <figcaption>
+              <ul class="legend">
+                <li><span class="key key-spent"></span>{c.runway.legend.spent}</li>
+                <li><span class="key key-over"></span>{c.runway.legend.over}</li>
+                <li><span class="key key-left"></span>{c.runway.legend.left}</li>
+              </ul>
+              <p class="foot">{c.runway.foot}</p>
+            </figcaption>
+          </figure>
         </div>
       </section>
 
@@ -98,7 +193,7 @@ const jsonLd = {
           <h2 id="ask-head">{c.ask.head}</h2>
           <p>{c.ask.lead}</p>
         </div>
-        <ol class="ask-list">
+        <ul class="ask-list">
           {
             c.ask.items.map((it) => (
               <li>
@@ -107,45 +202,28 @@ const jsonLd = {
               </li>
             ))
           }
-        </ol>
+        </ul>
       </section>
 
-      <section class="how" aria-labelledby="how-head">
-        <div class="wrap">
-          <h2 id="how-head">{c.how.head}</h2>
-          <ol class="flow">
-            {
-              c.how.flow.map((f) => (
-                <li>
-                  <strong>{f.name}</strong>
-                  <span>{f.note}</span>
-                </li>
-              ))
-            }
-          </ol>
-          <p class="bank">{c.how.bank}</p>
-          <dl class="facts">
-            {
-              c.how.facts.map((f) => (
-                <div>
-                  <dt>{f.k}</dt>
-                  <dd>{f.v}</dd>
-                </div>
-              ))
-            }
-          </dl>
-        </div>
-      </section>
-
-
-      <section class="privacy wrap" aria-labelledby="privacy-head">
-        <h2 id="privacy-head">{c.privacy.head}</h2>
-        <dl>
+      <section class="how wrap" aria-labelledby="how-head">
+        <h2 id="how-head">{c.how.head}</h2>
+        <ol class="flow">
           {
-            c.privacy.items.map((p) => (
+            c.how.flow.map((f) => (
+              <li>
+                <strong>{f.name}</strong>
+                <span>{f.note}</span>
+              </li>
+            ))
+          }
+        </ol>
+        <p class="bank">{c.how.bank}</p>
+        <dl class="facts">
+          {
+            [...c.how.facts.slice(0, 2), ...c.privacy.items].map((f) => (
               <div>
-                <dt>{p.k}</dt>
-                <dd>{p.v}</dd>
+                <dt>{f.k}</dt>
+                <dd>{f.v}</dd>
               </div>
             ))
           }
@@ -189,7 +267,7 @@ const jsonLd = {
         <a href={`${REPO}/releases`}>{c.footer.links.releases}</a>
         <a href={`${REPO}/issues/new`}>{c.footer.links.issues}</a>
         <a href={`${REPO}/blob/main/LICENSE`}>{c.footer.links.license}</a>
-        <a href={`${base}${c.nav.otherHref}`} hreflang={lang === "en" ? "it" : "en"} lang={lang === "en" ? "it" : "en"}>{c.nav.other}</a>
+        <a href={`${base}${c.nav.otherHref}`} hreflang={other} lang={other}>{c.nav.other}</a>
       </nav>
     </footer>
 
