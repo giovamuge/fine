@@ -47,6 +47,11 @@ export const copy = {
     ask: {
       head: "Ask in your own words",
       lead: "fine gives your assistant thirty tools. You just talk.",
+      dash: {
+        head: "Rather look?",
+        text: "A dashboard comes inside the executable, phone included: overview, transactions, budgets, categories, and the bank accounts to connect or renew. Anything it does, you can still ask your AI.",
+        cmd: "fine serve",
+      },
       items: [
         { q: "Amortize the laptop over 24 months", tool: "amortize" },
         { q: "Budget €300 a month for restaurants, without #work lunches", tool: "upsert_budget" },
@@ -56,6 +61,16 @@ export const copy = {
     },
     how: {
       head: "From your bank to your AI",
+      eb: {
+        head: "You need an Enable Banking account",
+        text: "fine does not talk to banks itself. Enable Banking is the open banking service, built on PSD2, that reads your accounts for it: without an account fine has nothing to sync.",
+        points: [
+          { k: "Free for your own accounts", v: "Create an application and activate it in restricted mode by linking your accounts. It covers personal, non-commercial use only." },
+          { k: "You consent at your bank", v: "You sign in to your bank and approve read access. It lasts up to 180 days; fine warns you two weeks before it ends." },
+          { k: "Ten minutes, once", v: "You keep one .pem key on your disk, and fine init does the rest." },
+        ],
+        link: "Step-by-step bank setup",
+      },
       flow: [
         { name: "Your bank", note: "one of 2,700+ in Europe" },
         { name: "Enable Banking", note: "PSD2, read-only, 4 reads a day" },
@@ -137,6 +152,11 @@ export const copy = {
     ask: {
       head: "Chiedi con parole tue",
       lead: "fine dà trenta strumenti al tuo assistente. Tu parli e basta.",
+      dash: {
+        head: "Preferisci guardare?",
+        text: "Nell’eseguibile c’è una dashboard, anche per il telefono: panoramica, movimenti, budget, categorie e i conti da collegare o rinnovare. Qualsiasi cosa faccia, puoi sempre chiederla alla tua AI.",
+        cmd: "fine serve",
+      },
       items: [
         { q: "Ammortizza il portatile su 24 mesi", tool: "amortize" },
         { q: "Budget di 300 € al mese per i ristoranti, senza i pranzi #lavoro", tool: "upsert_budget" },
@@ -146,6 +166,16 @@ export const copy = {
     },
     how: {
       head: "Dalla tua banca alla tua AI",
+      eb: {
+        head: "Serve un account Enable Banking",
+        text: "fine non parla direttamente con le banche. Enable Banking è il servizio di open banking, basato su PSD2, che legge i conti al posto suo: senza un account fine non ha nulla da sincronizzare.",
+        points: [
+          { k: "Gratis per i tuoi conti", v: "Crei un’applicazione e la attivi in restricted mode collegando i tuoi conti. Vale solo per uso personale, non commerciale." },
+          { k: "Il consenso lo dai alla banca", v: "Accedi alla tua banca e approvi l’accesso in lettura. Dura fino a 180 giorni; fine ti avvisa due settimane prima." },
+          { k: "Dieci minuti, una volta", v: "Tieni una chiave .pem sul tuo disco, e fine init fa il resto." },
+        ],
+        link: "Guida per collegare la banca",
+      },
       flow: [
         { name: "La tua banca", note: "una delle oltre 2.700 in Europa" },
         { name: "Enable Banking", note: "PSD2, sola lettura, 4 letture al giorno" },

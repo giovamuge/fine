@@ -28,6 +28,13 @@ export default defineConfig({
       editLink: { baseUrl: `${REPO}/edit/main/site/` },
       lastUpdated: true,
       customCss: ["./src/styles/docs.css"],
+      head: [
+        { tag: "meta", attrs: { property: "og:image", content: `${SITE}${BASE}/og.png` } },
+        { tag: "meta", attrs: { property: "og:image:width", content: "1280" } },
+        { tag: "meta", attrs: { property: "og:image:height", content: "640" } },
+        { tag: "meta", attrs: { name: "twitter:card", content: "summary_large_image" } },
+        { tag: "meta", attrs: { name: "twitter:image", content: `${SITE}${BASE}/og.png` } },
+      ],
       sidebar: [
         {
           label: "Start",

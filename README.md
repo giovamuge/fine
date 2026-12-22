@@ -1,4 +1,7 @@
-# fine
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/cover-en-dark.png">
+  <img alt="fine: your AI knows what’s left to spend" src="docs/images/cover-en-light.png">
+</picture>
 
 **English** · [Italiano](README.it.md) · [Website and docs](https://giovamuge.github.io/fine/)
 

@@ -1,4 +1,7 @@
-# fine
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/cover-it-dark.png">
+  <img alt="fine: la tua AI sa quanto puoi spendere" src="docs/images/cover-it-light.png">
+</picture>
 
 [English](README.md) · **Italiano** · [Sito e documentazione](https://giovamuge.github.io/fine/it/)
 
