@@ -3,6 +3,10 @@
 # frontend (generati da build.rs / npm: mai nella repo)
 /web/node_modules
 /web/dist
+# sito (generati da npm / astro: mai nella repo)
+/site/node_modules
+/site/dist
+/site/.astro
 
 # dati e segreti locali (mai nella repo)
 *.pem
