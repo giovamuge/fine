@@ -29,7 +29,13 @@ Il tuo assistente ──MCP──▶ fine ──▶ SQLite sul tuo disco
 curl -fsSL https://raw.githubusercontent.com/giovamuge/fine/main/install.sh | sh
 ```
 
-macOS e Linux, Intel e ARM; installa in `~/.local/bin`. Dai sorgenti (servono Rust e Node.js):
+macOS e Linux, Intel e ARM; installa in `~/.local/bin`. Su Windows (x64 e ARM), in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/giovamuge/fine/main/install.ps1 | iex
+```
+
+Installa in `%LOCALAPPDATA%\Programs\fine` e lo aggiunge al PATH. Dai sorgenti (servono Rust e Node.js):
 
 ```sh
 cargo install --git https://github.com/giovamuge/fine
@@ -150,7 +156,7 @@ fine schedule --no-dashboard   # come sopra, senza dashboard
 fine schedule --remove         # rimuove tutto
 ```
 
-Agenti launchd su macOS, righe in crontab su Linux; log in `~/.fine/schedule.log`.
+Agenti launchd su macOS, attività dell'Utilità di pianificazione su Windows (nella cartella `fine`), righe in crontab su Linux; log in `~/.fine/schedule.log`.
 
 ## Self-hosting su un server
 
@@ -225,7 +231,7 @@ Si creano chiedendolo alla tua AI o dall'editor visuale della dashboard.
 ## Privacy e sicurezza
 
 - `fine` non muove denaro: ha solo accesso in lettura ai conti.
-- I dati restano in `~/.fine/` (o `FINE_DATA_DIR`) con permessi 0600. Elimina la cartella per dimenticare tutto.
+- I dati restano in `~/.fine/` (o `FINE_DATA_DIR`) con permessi 0600 (su Windows, nel profilo utente, leggibile solo da te). Elimina la cartella per dimenticare tutto.
 - Un'AI in cloud invia al suo fornitore le transazioni che legge. Per restare tutto in locale usa un client MCP con un modello Ollama.
 - Le descrizioni della banca sono testo non fidato: restituite come dati, mai interpretate come HTML, e all'AI viene detto di non eseguirne le istruzioni.
 - Le analisi sono in **EUR**: movimenti e saldi in altre valute contano al cambio di riferimento della Banca Centrale Europea del loro giorno, scaricato da [Frankfurter](https://frankfurter.dev) (gratuito, senza chiave; vengono inviati solo codici valuta e date) e conservato in locale. Finché il cambio non è disponibile quei movimenti restano fuori e `status` lo segnala.

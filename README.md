@@ -29,7 +29,13 @@ Your assistant ──MCP──▶ fine ──▶ SQLite on your disk
 curl -fsSL https://raw.githubusercontent.com/giovamuge/fine/main/install.sh | sh
 ```
 
-macOS and Linux, Intel and ARM; installs to `~/.local/bin`. From source (needs Rust and Node.js):
+macOS and Linux, Intel and ARM; installs to `~/.local/bin`. On Windows (x64 and ARM), in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/giovamuge/fine/main/install.ps1 | iex
+```
+
+It installs to `%LOCALAPPDATA%\Programs\fine` and adds it to your PATH. From source (needs Rust and Node.js):
 
 ```sh
 cargo install --git https://github.com/giovamuge/fine
@@ -150,7 +156,7 @@ fine schedule --no-dashboard   # same, without the dashboard
 fine schedule --remove         # removes everything
 ```
 
-launchd agents on macOS, crontab lines on Linux; logs in `~/.fine/schedule.log`.
+launchd agents on macOS, Task Scheduler tasks on Windows (in the `fine` folder), crontab lines on Linux; logs in `~/.fine/schedule.log`.
 
 ## Self-hosting on a server
 
@@ -225,7 +231,7 @@ Create them by asking your AI or in the dashboard's visual editor.
 ## Privacy and security
 
 - `fine` never moves money: it only has read access to your accounts.
-- Data stays in `~/.fine/` (or `FINE_DATA_DIR`) with 0600 permissions. Delete the folder to forget everything.
+- Data stays in `~/.fine/` (or `FINE_DATA_DIR`) with 0600 permissions (on Windows, in your user profile, which only you can read). Delete the folder to forget everything.
 - A cloud AI sends the transactions it reads to its provider. To keep everything local, use an MCP client with an Ollama model.
 - Bank descriptions are untrusted text: returned as data, never interpreted as HTML, and the AI is told not to follow instructions in them.
 - Analyses are in **EUR**: transactions and balances in other currencies count at the European Central Bank rate of their day, fetched from [Frankfurter](https://frankfurter.dev) (free, no key; only currency codes and dates are sent) and kept locally. Until a rate is available, those transactions are left out and `status` says so.

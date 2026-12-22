@@ -5,21 +5,15 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use anyhow::{Context, Result};
+use fine::services::ai::find_in_path;
 use fine::tr;
-
-fn has_cmd(cmd: &str) -> bool {
-    Command::new(cmd)
-        .arg("--version")
-        .output()
-        .is_ok_and(|o| o.status.success())
-}
 
 /// Register `fine mcp` in the AI clients found on this machine. Returns what was done.
 pub fn register_clients(exe: &Path) -> Vec<String> {
     let exe_s = exe.to_string_lossy().to_string();
     let mut done = Vec::new();
-    if has_cmd("claude") {
-        let exists = Command::new("claude")
+    if let Some(claude) = find_in_path("claude") {
+        let exists = Command::new(&claude)
             .args(["mcp", "get", "fine"])
             .output()
             .is_ok_and(|o| o.status.success());
@@ -29,7 +23,7 @@ pub fn register_clients(exe: &Path) -> Vec<String> {
                 "Claude Code: already registered"
             ));
         } else {
-            let ok = Command::new("claude")
+            let ok = Command::new(&claude)
                 .args(["mcp", "add", "--scope", "user", "fine", "--", &exe_s, "mcp"])
                 .output()
                 .is_ok_and(|o| o.status.success());
@@ -43,15 +37,15 @@ pub fn register_clients(exe: &Path) -> Vec<String> {
             ));
         }
     }
-    if has_cmd("codex") {
-        let exists = Command::new("codex")
+    if let Some(codex) = find_in_path("codex") {
+        let exists = Command::new(&codex)
             .args(["mcp", "get", "fine"])
             .output()
             .is_ok_and(|o| o.status.success());
         if exists {
             done.push(tr!("Codex: già registrato", "Codex: already registered"));
         } else {
-            let ok = Command::new("codex")
+            let ok = Command::new(&codex)
                 .args(["mcp", "add", "fine", "--", &exe_s, "mcp"])
                 .output()
                 .is_ok_and(|o| o.status.success());

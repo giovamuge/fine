@@ -120,10 +120,17 @@ impl Backend {
     }
 }
 
-fn find_in_path(bin: &str) -> Option<PathBuf> {
+/// The full path of a program on the PATH. On Windows it may be an `.exe` (native installers)
+/// or a `.cmd` shim (npm), so both are tried.
+pub fn find_in_path(bin: &str) -> Option<PathBuf> {
     let path = std::env::var_os("PATH")?;
+    let names: Vec<String> = if cfg!(windows) {
+        vec![format!("{bin}.exe"), format!("{bin}.cmd")]
+    } else {
+        vec![bin.to_string()]
+    };
     std::env::split_paths(&path)
-        .map(|d| d.join(bin))
+        .flat_map(|d| names.iter().map(move |n| d.join(n)))
         .find(|p| p.is_file())
 }
 
