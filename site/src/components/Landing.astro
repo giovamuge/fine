@@ -17,7 +17,6 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 const home = lang === "en" ? base : `${base}it/`;
 const docs = lang === "en" ? `${base}docs/` : `${base}it/docs/`;
 const REPO = "https://github.com/giovamuge/fine";
-const INSTALL = "curl -fsSL https://raw.githubusercontent.com/giovamuge/fine/main/install.sh | sh";
 const site = Astro.site!.toString().replace(/\/$/, "");
 const url = (path: string) => `${site}${path}`;
 
@@ -110,11 +109,31 @@ const jsonLd = {
         <div class="hero-text">
           <h1 id="hero-head">{c.hero.head}<span class="stop">.</span></h1>
           <p class="lede">{c.hero.line}</p>
-          <div class="cmd">
-            <code>{INSTALL}</code>
-            <button type="button" class="copy" hidden data-copy={INSTALL} data-done={c.hero.copied}>{c.hero.copy}</button>
+          <div class="connect">
+            <p class="connect-head">{c.connect.head}</p>
+            {c.connect.tabs.map((t, i) => <input type="radio" name="ai" id={`ai-${t.id}`} class={`pick pick-${t.id}`} checked={i === 0} />)}
+            <div class="tabs">
+              {c.connect.tabs.map((t) => <label for={`ai-${t.id}`} class={`tab tab-${t.id}`}>{t.name}</label>)}
+            </div>
+            <div class="panels">
+              {
+                c.connect.tabs.map((t) => (
+                  <div class={`panel panel-${t.id}`}>
+                    <div class="cmd">
+                      <code>{t.cmds.map((cmd) => <span class="line">{cmd}</span>)}</code>
+                      <button type="button" class="copy" hidden data-copy={t.cmds.join("\n")} data-done={c.hero.copied}>
+                        {c.hero.copy}
+                      </button>
+                    </div>
+                    <p class="panel-note">{t.note}</p>
+                  </div>
+                ))
+              }
+            </div>
           </div>
-          <a class="link" href={docs}>{c.hero.docs}</a>
+          <p class="needs">
+            {c.connect.needs} <a href="#install">{c.connect.needsLink}</a>
+          </p>
         </div>
 
         <figure class="chat" aria-label={c.chat.label}>
@@ -141,8 +160,8 @@ const jsonLd = {
         </figure>
       </section>
 
-      <section class="runway" aria-labelledby="runway-head">
-        <div class="wrap">
+      <section class="runway wrap" aria-labelledby="runway-head">
+        <div class="runway-card">
           <div class="runway-text">
             <h2 id="runway-head">{c.runway.head}<span class="stop">.</span></h2>
             <p>{c.runway.lead}</p>
@@ -207,7 +226,7 @@ const jsonLd = {
 
       <section class="how wrap" aria-labelledby="how-head">
         <h2 id="how-head">{c.how.head}</h2>
-        <ol class="flow">
+        <ol class="path">
           {
             c.how.flow.map((f) => (
               <li>
@@ -217,10 +236,10 @@ const jsonLd = {
             ))
           }
         </ol>
-        <p class="bank">{c.how.bank}</p>
+        <h3 class="sub">{c.privacy.head}</h3>
         <dl class="facts">
           {
-            [...c.how.facts.slice(0, 2), ...c.privacy.items].map((f) => (
+            c.privacy.items.map((f) => (
               <div>
                 <dt>{f.k}</dt>
                 <dd>{f.v}</dd>
@@ -230,8 +249,8 @@ const jsonLd = {
         </dl>
       </section>
 
-      <section id="install" class="install" aria-labelledby="install-head">
-        <div class="wrap">
+      <section id="install" class="install wrap" aria-labelledby="install-head">
+        <div>
           <div class="section-head">
             <h2 id="install-head">{c.install.head}</h2>
             <p>{c.install.lead}</p>

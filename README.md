@@ -85,8 +85,9 @@ Consent lasts up to 180 days, depending on the bank. `fine` warns you two weeks 
 
 Claude Code, as a plugin (install `fine` first):
 
-```
-/plugin install fine --marketplace giovamuge/fine
+```sh
+claude plugin marketplace add giovamuge/fine
+claude plugin install fine@fine
 ```
 
 Claude Code, as an MCP server:

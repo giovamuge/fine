@@ -9,8 +9,9 @@ description: "Use fine as an MCP server in Claude Code, Claude Desktop, Codex CL
 
 As a plugin (install `fine` first):
 
-```
-/plugin install fine --marketplace giovamuge/fine
+```sh
+claude plugin marketplace add giovamuge/fine
+claude plugin install fine@fine
 ```
 
 Or as an MCP server:

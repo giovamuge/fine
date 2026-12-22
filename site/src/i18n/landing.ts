@@ -9,10 +9,20 @@ export const copy = {
     nav: { docs: "Docs", install: "Install", other: "Italiano", otherHref: "it/" },
     hero: {
       head: "Your AI knows what’s left to spend",
-      line: "Bank data on your disk, read by the AI you already use.",
+      line: "Your bank through Enable Banking, the transactions on your disk, the answers from your AI.",
       copy: "Copy",
       copied: "Copied",
       docs: "Read the docs",
+    },
+    connect: {
+      head: "Add it to your AI",
+      tabs: [
+        { id: "claude", name: "Claude Code", cmds: ["claude plugin marketplace add giovamuge/fine", "claude plugin install fine@fine"], note: "As a plugin." },
+        { id: "codex", name: "Codex", cmds: ["codex mcp add fine -- fine mcp"], note: "As an MCP server." },
+        { id: "other", name: "Other MCP clients", cmds: ["fine mcp"], note: "Claude Desktop, Ollama and any MCP client: run this command over stdio." },
+      ],
+      needs: "It needs fine on your computer and a bank connected:",
+      needsLink: "install in three commands",
     },
     chat: {
       label: "A conversation with Claude Code, with fine connected",
@@ -38,20 +48,20 @@ export const copy = {
       head: "Ask in your own words",
       lead: "fine gives your assistant thirty tools. You just talk.",
       items: [
-        { q: "Amortize the laptop over 24 months.", tool: "amortize" },
-        { q: "Budget €300 a month for restaurants, without #work lunches.", tool: "upsert_budget" },
-        { q: "Tag everything from the London trip.", tool: "tag_transactions" },
+        { q: "Amortize the laptop over 24 months", tool: "amortize" },
+        { q: "Budget €300 a month for restaurants, without #work lunches", tool: "upsert_budget" },
+        { q: "Tag everything from the London trip", tool: "tag_transactions" },
         { q: "How did I do compared with last month?", tool: "monthly_summary" },
       ],
     },
     how: {
-      head: "Your bank, your disk, your AI",
+      head: "From your bank to your AI",
       flow: [
-        { name: "Your assistant", note: "Claude, Codex, Ollama" },
-        { name: "fine", note: "over MCP" },
-        { name: "SQLite on your disk", note: "every answer comes from here" },
+        { name: "Your bank", note: "one of 2,700+ in Europe" },
+        { name: "Enable Banking", note: "PSD2, read-only, 4 reads a day" },
+        { name: "fine", note: "SQLite on your disk" },
+        { name: "Your AI", note: "Claude, Codex, Ollama, over MCP" },
       ],
-      bank: "Enable Banking, PSD2, more than 2,700 European banks, 4 reads a day",
       facts: [
         { k: "Sync", v: "every 6 hours in the background, within the PSD2 limit." },
         { k: "Categories", v: "rules first; what they miss goes to your AI, which turns sure answers into new rules." },
@@ -69,11 +79,11 @@ export const copy = {
     },
     install: {
       head: "Ten minutes, three commands",
-      lead: "macOS and Linux. You need a free Enable Banking account.",
+      lead: "macOS and Linux. You need a free Enable Banking account, for personal use.",
       steps: [
-        { cmd: "curl -fsSL https://raw.githubusercontent.com/giovamuge/fine/main/install.sh | sh", note: "Install" },
-        { cmd: "fine init", note: "Connect your bank and your AI" },
-        { cmd: "fine serve", note: "Open the dashboard" },
+        { cmd: "curl -fsSL https://raw.githubusercontent.com/giovamuge/fine/main/install.sh | sh", note: "Install fine" },
+        { cmd: "fine init", note: "Connect your bank through Enable Banking, and your AI" },
+        { cmd: "fine serve", note: "Open the dashboard, if you want one" },
       ],
       guide: "Step-by-step setup",
     },
@@ -89,10 +99,20 @@ export const copy = {
     nav: { docs: "Documentazione", install: "Installa", other: "English", otherHref: "" },
     hero: {
       head: "La tua AI sa quanto puoi spendere",
-      line: "I movimenti sul tuo disco, letti dalla AI che usi già.",
+      line: "La tua banca tramite Enable Banking, i movimenti sul tuo disco, le risposte dalla tua AI.",
       copy: "Copia",
       copied: "Copiato",
       docs: "Leggi la documentazione",
+    },
+    connect: {
+      head: "Aggiungilo alla tua AI",
+      tabs: [
+        { id: "claude", name: "Claude Code", cmds: ["claude plugin marketplace add giovamuge/fine", "claude plugin install fine@fine"], note: "Come plugin." },
+        { id: "codex", name: "Codex", cmds: ["codex mcp add fine -- fine mcp"], note: "Come server MCP." },
+        { id: "other", name: "Altri client MCP", cmds: ["fine mcp"], note: "Claude Desktop, Ollama e qualsiasi client MCP: esegui questo comando via stdio." },
+      ],
+      needs: "Serve fine sul computer e una banca collegata:",
+      needsLink: "installa in tre comandi",
     },
     chat: {
       label: "Una conversazione con Claude Code, con fine collegato",
@@ -118,20 +138,20 @@ export const copy = {
       head: "Chiedi con parole tue",
       lead: "fine dà trenta strumenti al tuo assistente. Tu parli e basta.",
       items: [
-        { q: "Ammortizza il portatile su 24 mesi.", tool: "amortize" },
-        { q: "Budget di 300 € al mese per i ristoranti, senza i pranzi #lavoro.", tool: "upsert_budget" },
-        { q: "Etichetta tutto il viaggio a Londra.", tool: "tag_transactions" },
+        { q: "Ammortizza il portatile su 24 mesi", tool: "amortize" },
+        { q: "Budget di 300 € al mese per i ristoranti, senza i pranzi #lavoro", tool: "upsert_budget" },
+        { q: "Etichetta tutto il viaggio a Londra", tool: "tag_transactions" },
         { q: "Com’è andata rispetto al mese scorso?", tool: "monthly_summary" },
       ],
     },
     how: {
-      head: "La tua banca, il tuo disco, la tua AI",
+      head: "Dalla tua banca alla tua AI",
       flow: [
-        { name: "Il tuo assistente", note: "Claude, Codex, Ollama" },
-        { name: "fine", note: "tramite MCP" },
-        { name: "SQLite sul tuo disco", note: "ogni risposta arriva da qui" },
+        { name: "La tua banca", note: "una delle oltre 2.700 in Europa" },
+        { name: "Enable Banking", note: "PSD2, sola lettura, 4 letture al giorno" },
+        { name: "fine", note: "SQLite sul tuo disco" },
+        { name: "La tua AI", note: "Claude, Codex, Ollama, via MCP" },
       ],
-      bank: "Enable Banking, PSD2, oltre 2.700 banche europee, 4 letture al giorno",
       facts: [
         { k: "Sincronizzazione", v: "ogni 6 ore in background, entro il limite PSD2." },
         { k: "Categorie", v: "prima le regole; ciò che sfugge va alla tua AI, che trasforma le risposte sicure in nuove regole." },
@@ -149,11 +169,11 @@ export const copy = {
     },
     install: {
       head: "Dieci minuti, tre comandi",
-      lead: "macOS e Linux. Serve un account Enable Banking gratuito.",
+      lead: "macOS e Linux. Serve un account Enable Banking, gratuito per uso personale.",
       steps: [
-        { cmd: "curl -fsSL https://raw.githubusercontent.com/giovamuge/fine/main/install.sh | sh", note: "Installa" },
-        { cmd: "fine init", note: "Collega banca e AI" },
-        { cmd: "fine serve", note: "Apri la dashboard" },
+        { cmd: "curl -fsSL https://raw.githubusercontent.com/giovamuge/fine/main/install.sh | sh", note: "Installa fine" },
+        { cmd: "fine init", note: "Collega la banca tramite Enable Banking, e la tua AI" },
+        { cmd: "fine serve", note: "Apri la dashboard, se ti serve" },
       ],
       guide: "Configurazione passo passo",
     },

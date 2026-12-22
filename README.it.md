@@ -85,8 +85,9 @@ Il consenso dura al massimo 180 giorni, a seconda della banca. `fine` ti avvisa 
 
 Claude Code, come plugin (installa prima `fine`):
 
-```
-/plugin install fine --marketplace giovamuge/fine
+```sh
+claude plugin marketplace add giovamuge/fine
+claude plugin install fine@fine
 ```
 
 Claude Code, come server MCP:
