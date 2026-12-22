@@ -1,0 +1,24 @@
+# fine
+
+> Personal finance on your own bank data, read by the AI you already use. fine syncs bank transactions through Enable Banking (PSD2, read-only) into a local SQLite database and exposes them over MCP to Claude Code, Claude Desktop, Codex or a local Ollama model: how much is left to spend this month, week and day, budgets, automatic categorization, tags, amortization. One open source Rust executable for macOS and Linux, MIT license.
+
+Install: `curl -fsSL https://raw.githubusercontent.com/giovamuge/fine/main/install.sh | sh`, then `fine init`.
+
+## Docs
+
+- [What fine is](https://giovamuge.github.io/fine/docs/): how it works, sync, categorization, left to spend
+- [Install](https://giovamuge.github.io/fine/docs/install/): install script or cargo install
+- [Connect your bank](https://giovamuge.github.io/fine/docs/setup/): Enable Banking restricted mode, fine init, consent renewal
+- [Connect your AI](https://giovamuge.github.io/fine/docs/connect-ai/): Claude Code plugin or MCP server, Claude Desktop, Codex CLI
+- [Tools and prompts](https://giovamuge.github.io/fine/docs/tools/): every MCP tool, prompt and alert
+- [Left to spend](https://giovamuge.github.io/fine/docs/left-to-spend/): the formula
+- [Budgets](https://giovamuge.github.io/fine/docs/budgets/): rule-based budgets and goals
+- [Dashboard](https://giovamuge.github.io/fine/docs/dashboard/): the embedded web app
+- [Scheduling](https://giovamuge.github.io/fine/docs/scheduling/): launchd and crontab
+- [Self-hosting](https://giovamuge.github.io/fine/docs/self-hosting/): a Linux server, TLS, MCP over SSH
+- [Privacy and security](https://giovamuge.github.io/fine/docs/privacy/)
+
+## Optional
+
+- [Source code](https://github.com/giovamuge/fine)
+- [Italian docs](https://giovamuge.github.io/fine/it/docs/)

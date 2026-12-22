@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://giovamuge.github.io/fine/sitemap-index.xml
