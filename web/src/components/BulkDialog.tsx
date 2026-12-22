@@ -7,6 +7,7 @@ import { ResponsiveDialog } from "@/components/ResponsiveDialog";
 import { TagAdd, TagChips } from "@/components/TagInput";
 import { api, errorMessage } from "@/lib/api";
 import { useApp } from "@/lib/app-state";
+import { catName } from "@/lib/categories";
 import { integer } from "@/lib/format";
 import { useToast } from "@/lib/toast";
 import { t } from "@/lib/i18n";
@@ -40,7 +41,7 @@ export function BulkDialog({
     try {
       if (mode === "categorize") {
         const r = await api.categorize(ids, cat, false);
-        toast.success(t("«{cat}» assegnata a {n} movimenti.", { cat, n: integer(r.updated) }));
+        toast.success(t("«{cat}» assegnata a {n} movimenti.", { cat: catName(cat), n: integer(r.updated) }));
       } else {
         const r = await api.tag(ids, tags, false);
         toast.success(t("{tags} su {n} movimenti ({added} nuovi).", { tags: tags.map((x) => `#${x}`).join(", "), n, added: integer(r.tagged) }));

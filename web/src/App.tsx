@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { ArrowLeftRight, ChartPie, Landmark, LayoutDashboard, RefreshCw, Settings, Shapes, Target } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Notifications } from "@/components/Alerts";
 import { Toaster } from "@/components/ui/sonner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useApp, useTheme, type Theme } from "@/lib/app-state";
@@ -84,6 +85,42 @@ function SyncButton({ compact }: { compact?: boolean }) {
   );
 }
 
+const REPO = "https://github.com/giovamuge/fine";
+
+/** Like most self-hosted apps: which version is running, where the code is, where to report a problem. */
+function Footer() {
+  const version = __FINE_VERSION__;
+  const released = /^\d+\.\d+\.\d+$/.test(version);
+  const link = "rounded-sm transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none";
+  return (
+    <footer className="mx-auto w-full max-w-6xl px-4 pt-2 pb-28 md:px-10 md:pb-10">
+      <div className="flex flex-col gap-3 border-t pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+        <p>
+          <a href={released ? `${REPO}/releases/tag/v${version}` : `${REPO}/releases`} target="_blank" rel="noreferrer" className={cn(link, "font-medium text-foreground/80")}>
+            fine <span className="font-mono">{version}</span>
+          </a>
+          {" · "}
+          {t("Open source, licenza MIT")}
+        </p>
+        <nav aria-label={t("Progetto")} className="flex flex-wrap gap-x-4 gap-y-1">
+          <a href={REPO} target="_blank" rel="noreferrer" className={link}>
+            GitHub
+          </a>
+          <a href={`${REPO}#readme`} target="_blank" rel="noreferrer" className={link}>
+            {t("Guida")}
+          </a>
+          <a href={`${REPO}/releases`} target="_blank" rel="noreferrer" className={link}>
+            {t("Novità")}
+          </a>
+          <a href={`${REPO}/issues/new`} target="_blank" rel="noreferrer" className={link}>
+            {t("Segnala un problema")}
+          </a>
+        </nav>
+      </div>
+    </footer>
+  );
+}
+
 export function App() {
   const route = useRoute();
   const [theme, setTheme] = useTheme();
@@ -120,6 +157,7 @@ export function App() {
             })}
           </nav>
           <div className="flex items-center gap-1">
+            <Notifications />
             <SettingsMenu theme={theme} setTheme={setTheme} />
             <div className="hidden md:block">
               <SyncButton />
@@ -131,9 +169,10 @@ export function App() {
         </div>
       </header>
 
-      <main id="main" className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-4 pb-28 md:px-10 md:pt-6 md:pb-16">
+      <main id="main" className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-4 pb-10 md:px-10 md:pt-6 md:pb-12">
         {route.path === "/movimenti" ? <Movimenti /> : route.path === "/budget" ? <BudgetView /> : route.path === "/analisi" ? <Analisi /> : route.path === "/categorie" ? <Categorie /> : route.path === "/conti" ? <Conti /> : <Overview />}
       </main>
+      <Footer />
 
       <nav aria-label={t("Sezioni")} className="pb-safe fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-background/75 backdrop-blur-xl backdrop-saturate-150 md:hidden">
         {NAV.filter((n) => n.mobile).map((n) => {

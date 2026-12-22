@@ -6,7 +6,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useApp } from "@/lib/app-state";
 import { api, errorMessage } from "@/lib/api";
-import { CategoryIcon, KINDS, KIND_LABEL } from "@/lib/categories";
+import { CategoryIcon, KINDS, KIND_LABEL, catName } from "@/lib/categories";
 import { useToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
@@ -65,7 +65,7 @@ export function CategoryPicker({
           <Button variant="outline" role="combobox" aria-expanded={open} aria-label={ariaLabel} className={cn("h-9 w-full justify-between font-normal", className)}>
             <span className="flex min-w-0 items-center gap-2">
               {current && <CategoryIcon category={current} className="size-5 rounded text-xs" />}
-              <span className={cn("truncate", !value && "text-muted-foreground")}>{value || (allowNone ? noneLabel : placeholder)}</span>
+              <span className={cn("truncate", !value && "text-muted-foreground")}>{value ? catName(value) : allowNone ? noneLabel : placeholder}</span>
             </span>
             <ChevronsUpDown className="opacity-50" />
           </Button>
@@ -91,9 +91,9 @@ export function CategoryPicker({
               return (
                 <CommandGroup key={k} heading={KIND_LABEL[k]}>
                   {list.map((c) => (
-                    <CommandItem key={c.name} value={c.name} onSelect={() => pick(c.name)}>
+                    <CommandItem key={c.name} value={`${c.name} ${catName(c.name)}`} onSelect={() => pick(c.name)}>
                       <CategoryIcon category={c} className="size-5 rounded text-xs" />
-                      <span className="truncate">{c.name}</span>
+                      <span className="truncate">{catName(c.name)}</span>
                       {current?.name === c.name && <Check className="ml-auto" />}
                     </CommandItem>
                   ))}
@@ -124,7 +124,7 @@ export function CategoryLabel({ name, className }: { name: string | null; classN
   return (
     <span className={cn("inline-flex min-w-0 items-center gap-1.5", className)}>
       {c?.icon && <span aria-hidden="true">{c.icon}</span>}
-      <span className={cn("truncate", !name && "font-medium text-warning")}>{name ?? t("Da categorizzare")}</span>
+      <span className={cn("truncate", !name && "font-medium text-warning")}>{name ? catName(name) : t("Da categorizzare")}</span>
     </span>
   );
 }

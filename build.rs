@@ -16,7 +16,8 @@ fn main() {
         .ok()
         .filter(|v| !v.trim().is_empty())
         .unwrap_or_else(|| std::env::var("CARGO_PKG_VERSION").expect("CARGO_PKG_VERSION"));
-    println!("cargo:rustc-env=FINE_VERSION={}", version.trim());
+    let version = version.trim().to_string();
+    println!("cargo:rustc-env=FINE_VERSION={version}");
 
     let root = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
     let web = root.join("web");
@@ -60,22 +61,25 @@ fn main() {
                 &["install", "--no-audit", "--no-fund"]
             },
             &web,
+            &version,
         );
     }
-    run(npm, &["run", "build", "--silent"], &web);
+    run(npm, &["run", "build", "--silent"], &web, &version);
 
     if !dist.join("index.html").is_file() {
         panic!("la build del frontend non ha prodotto web/dist/index.html");
     }
 }
 
-fn run(npm: &str, args: &[&str], dir: &Path) {
+fn run(npm: &str, args: &[&str], dir: &Path, version: &str) {
     let status = Command::new(npm)
         .args(args)
         .current_dir(dir)
         // Keep npm quiet and non-interactive inside cargo.
         .env("CI", "1")
         .env("NO_COLOR", "1")
+        // The dashboard's footer shows the same version as `fine --version`.
+        .env("FINE_VERSION", version)
         .status()
         .unwrap_or_else(|e| panic!("impossibile eseguire `npm {}`: {e}", args.join(" ")));
     if !status.success() {

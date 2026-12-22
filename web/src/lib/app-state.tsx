@@ -2,7 +2,8 @@
 // category list, the bank sync (one at a time, visible everywhere) and the theme.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api, errorMessage } from "./api";
-import type { CategoryView, SyncOutcome } from "./types";
+import type { CategoryView, Status, SyncOutcome } from "./types";
+import { useAsync, type AsyncState } from "./useAsync";
 import { useToast } from "./toast";
 import { t, tn } from "./i18n";
 
@@ -23,6 +24,10 @@ interface AppState {
   sync: SyncState;
   runSync: () => Promise<void>;
   clearSyncResult: () => void;
+  /** The month's status (alerts included), shared by the overview, insights and the notifications. */
+  status: AsyncState<Status>;
+  notificationsOpen: boolean;
+  setNotificationsOpen: (open: boolean) => void;
 }
 
 const Ctx = createContext<AppState | null>(null);
@@ -64,11 +69,14 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   const clearSyncResult = useCallback(() => setSync((s) => ({ ...s, result: null, error: null })), []);
 
+  const status = useAsync(() => api.status(), [version]);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+
   const categoryByName = useMemo(() => new Map(categories.map((c) => [c.name.toLowerCase(), c])), [categories]);
 
   const value = useMemo<AppState>(
-    () => ({ version, refresh, categories, categoryByName, reloadCategories, sync, runSync, clearSyncResult }),
-    [version, refresh, categories, categoryByName, reloadCategories, sync, runSync, clearSyncResult],
+    () => ({ version, refresh, categories, categoryByName, reloadCategories, sync, runSync, clearSyncResult, status, notificationsOpen, setNotificationsOpen }),
+    [version, refresh, categories, categoryByName, reloadCategories, sync, runSync, clearSyncResult, status, notificationsOpen],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

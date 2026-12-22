@@ -1,10 +1,9 @@
-import { useState } from "react";
 import { ArrowRight, ChevronDown, Clock, OctagonAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Alerts } from "@/components/Alerts";
+import { CriticalSummary } from "@/components/Alerts";
 import { BudgetRow, risk } from "@/components/BudgetCard";
 import { Empty, Loaded } from "@/components/States";
 import { Runway, RunwayLegend } from "@/components/charts/Runway";
@@ -36,11 +35,9 @@ export function ChangeBadges({ changes }: { changes: { days: number; change: num
 }
 
 export function Overview() {
-  const { version } = useApp();
-  const status = useAsync(() => api.status(), [version]);
+  const { version, status } = useApp();
   const balance = useAsync(() => api.balance(365), [version]);
   const accounts = useAsync(() => api.accounts(), [version]);
-  const [allAlerts, setAllAlerts] = useState(false);
 
   return (
     <>
@@ -48,21 +45,7 @@ export function Overview() {
         {(st) => <Headline st={st} accounts={accounts.data} />}
       </Loaded>
 
-      {status.data && status.data.alerts.length > 0 && (() => {
-        const st = status.data;
-        const important = st.alerts.filter((a) => a.level !== "info");
-        const info = st.alerts.length - important.length;
-        return (
-          <section className="flex flex-col gap-2" aria-label={t("Avvisi")}>
-            <Alerts alerts={important.length && !allAlerts ? important : st.alerts} />
-            {info > 0 && important.length > 0 && (
-              <Button variant="ghost" size="sm" className="self-start text-muted-foreground" onClick={() => setAllAlerts((v) => !v)} aria-expanded={allAlerts}>
-                {allAlerts ? t("Nascondi le informazioni") : tn(info, "Mostra {n} informazione", "Mostra {n} informazioni", { n: integer(info) })}
-              </Button>
-            )}
-          </section>
-        );
-      })()}
+      {status.data && <CriticalSummary alerts={status.data.alerts} />}
 
       {status.data && <Tiles st={status.data} balance={balance.data} />}
 

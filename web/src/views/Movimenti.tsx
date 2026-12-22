@@ -17,7 +17,7 @@ import { TagChips } from "@/components/TagInput";
 import { TxDetail } from "@/components/TxDetail";
 import { api, errorMessage } from "@/lib/api";
 import { useApp } from "@/lib/app-state";
-import { CategoryIcon } from "@/lib/categories";
+import { CategoryIcon, catName } from "@/lib/categories";
 import { amountIn, fmtDay, inEuro, integer, iso, plural, signed } from "@/lib/format";
 import { Link, href, navigate, useRoute } from "@/lib/router";
 import { useToast } from "@/lib/toast";
@@ -134,7 +134,7 @@ export function Movimenti() {
     try {
       await api.categorize([tx.id], cat, false);
       refresh();
-      toast.success(t("«{cat}» assegnata a {merchant}.", { cat, merchant: tx.merchant || t("movimento") }), {
+      toast.success(t("«{cat}» assegnata a {merchant}.", { cat: catName(cat), merchant: tx.merchant || t("movimento") }), {
         label: t("Anche in futuro"),
         onClick: async () => {
           try {
@@ -142,8 +142,8 @@ export function Movimenti() {
             refresh();
             toast.success(
               r.auto_categorized
-                ? t("Regola creata: «{rule}» → {cat} ({n} movimenti sistemati).", { rule: r.rule_pattern ?? tx.merchant, cat, n: integer(r.auto_categorized) })
-                : t("Regola creata: «{rule}» → {cat}.", { rule: r.rule_pattern ?? tx.merchant, cat }),
+                ? t("Regola creata: «{rule}» → {cat} ({n} movimenti sistemati).", { rule: r.rule_pattern ?? tx.merchant, cat: catName(cat), n: integer(r.auto_categorized) })
+                : t("Regola creata: «{rule}» → {cat}.", { rule: r.rule_pattern ?? tx.merchant, cat: catName(cat) }),
             );
           } catch (e) {
             toast.error(errorMessage(e));
@@ -372,7 +372,7 @@ function TxRow({
           value={tx.category ?? ""}
           onChange={onQuickCategory}
           trigger={
-            <button type="button" className="rounded-lg focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none" aria-label={t("Categoria di {name}: {category}. Cambia", { name: title, category: tx.category ?? t("da categorizzare") })}>
+            <button type="button" className="rounded-lg focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none" aria-label={t("Categoria di {name}: {category}. Cambia", { name: title, category: tx.category ? catName(tx.category) : t("da categorizzare") })}>
               <CategoryIcon category={cat} className={cn(!tx.category && "ring-2 ring-warning/60")} />
             </button>
           }
@@ -382,7 +382,7 @@ function TxRow({
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="truncate text-sm font-medium">{title}</span>
           <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-            <span className={cn(!tx.category && "font-medium text-warning")}>{tx.category ?? t("Da categorizzare")}</span>
+            <span className={cn(!tx.category && "font-medium text-warning")}>{tx.category ? catName(tx.category) : t("Da categorizzare")}</span>
             {tx.amortized_months && <Badge variant="outline">{t("in {n} mesi", { n: tx.amortized_months })}</Badge>}
             {showAccount && <span className="truncate">· {tx.account}</span>}
             {tx.tags.length > 0 && <TagChips tags={tx.tags} />}

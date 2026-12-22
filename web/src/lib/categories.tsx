@@ -2,7 +2,8 @@
 // The class strings are spelled out in full so Tailwind sees them.
 import type { CategoryKind, CategoryView } from "./types";
 import { cn } from "./utils";
-import { t } from "./i18n";
+import { LANG, t } from "./i18n";
+import { EN } from "./en";
 
 export const COLORS = ["slate", "red", "orange", "amber", "lime", "green", "teal", "sky", "blue", "indigo", "violet", "pink"] as const;
 export type CategoryColor = (typeof COLORS)[number];
@@ -51,6 +52,12 @@ export const KIND_HINT: Record<CategoryKind, string> = {
   transfer: t("Movimenti tra i tuoi conti: esclusi da entrate e uscite."),
   saving: t("Soldi messi da parte o investiti: non sono spese."),
 };
+
+/** How a category name reads: the default categories are stored in Italian (rules and budgets
+ * refer to them by name), so in English they show translated; names the user chose show as typed. */
+export function catName(name: string): string {
+  return LANG === "en" ? (EN[`cat|${name}`] ?? name) : name;
+}
 
 export const KINDS: CategoryKind[] = ["expense", "income", "transfer", "saving"];
 

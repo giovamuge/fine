@@ -1,18 +1,17 @@
-// Transaction detail: category (with the explicit "also for future movements of this
-// merchant" choice), tags with autocomplete and optional rule, amortization.
+// Transaction detail: what it was (amount, date, account, the bank's own text), then three things
+// to set: category (optionally for future transactions of the merchant too), tags, amortization.
 import { useEffect, useState, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
+import { Switch } from "@/components/ui/switch";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { CategoryPicker } from "@/components/CategoryPicker";
 import { ResponsiveDialog } from "@/components/ResponsiveDialog";
 import { TagAdd, TagChips } from "@/components/TagInput";
 import { api, errorMessage } from "@/lib/api";
 import { useApp } from "@/lib/app-state";
-import { CategoryIcon } from "@/lib/categories";
+import { CategoryIcon, catName } from "@/lib/categories";
 import { amountIn, euro, fmtDate, inEuro, integer } from "@/lib/format";
 import { useToast } from "@/lib/toast";
 import type { TxView } from "@/lib/types";
@@ -27,26 +26,33 @@ const BY: Record<string, string> = {
   paypal: t("assegnata riconciliando il pagamento PayPal"),
 };
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+/** One thing to set: a quiet label, the control, then its options. Space, not lines, separates them. */
+function Field({ label, note, children }: { label: string; note?: ReactNode; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-3">
-      <h3 className="text-sm font-semibold">{title}</h3>
+    <section className="flex flex-col gap-2">
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="text-sm font-medium text-muted-foreground">{label}</h3>
+        {note && <span className="text-xs text-muted-foreground">{note}</span>}
+      </div>
       {children}
     </section>
   );
 }
 
-function CheckRow({ id, checked, onChange, title, hint }: { id: string; checked: boolean; onChange: (v: boolean) => void; title: string; hint: string }) {
+/** "Also for the next ones": one line with a switch, the consequence as a short hint under it. */
+function FutureSwitch({ id, checked, onChange, title, hint }: { id: string; checked: boolean; onChange: (v: boolean) => void; title: string; hint: string }) {
   return (
-    <div className="flex items-start gap-3 rounded-lg border p-3">
-      <Checkbox id={id} checked={checked} onCheckedChange={(v) => onChange(v === true)} className="mt-0.5" />
-      <Label htmlFor={id} className="flex flex-col items-start gap-1 font-normal">
-        <span className="font-medium">{title}</span>
+    <div className="flex items-start justify-between gap-3 pt-1">
+      <Label htmlFor={id} className="flex flex-col items-start gap-0.5 font-normal">
+        <span className="text-sm">{title}</span>
         <span className="text-xs text-muted-foreground">{hint}</span>
       </Label>
+      <Switch id={id} checked={checked} onCheckedChange={onChange} />
     </div>
   );
 }
+
+const MONTHS = [0, 3, 6, 12, 24, 36];
 
 export function TxDetail({ tx, onClose, tagSuggestions }: { tx: TxView | null; onClose: () => void; tagSuggestions: string[] }) {
   const { refresh, categoryByName } = useApp();
@@ -76,6 +82,7 @@ export function TxDetail({ tx, onClose, tagSuggestions }: { tx: TxView | null; o
   const title = item.merchant || item.counterparty || t("Movimento");
   const canRule = (item.merchant || "").replace(/[^\p{L}\p{N}]/gu, "").length >= 3;
   const catChanged = cat !== (item.category ?? "");
+  const catDirty = !!cat && (catChanged || learn);
 
   const run = async (what: string, fn: () => Promise<string>) => {
     setBusy(what);
@@ -93,11 +100,13 @@ export function TxDetail({ tx, onClose, tagSuggestions }: { tx: TxView | null; o
   const applyCategory = () =>
     run("cat", async () => {
       const r = await api.categorize([item.id], cat, learn && canRule);
+      const name = catName(cat);
+      setLearn(false);
       if (r.rule_pattern)
         return r.auto_categorized
-          ? t("«{cat}» assegnata. Regola «{rule}» creata: {n} altri movimenti sistemati.", { cat, rule: r.rule_pattern, n: integer(r.auto_categorized) })
-          : t("«{cat}» assegnata. Regola «{rule}» creata.", { cat, rule: r.rule_pattern });
-      return t("«{cat}» assegnata.", { cat });
+          ? t("«{cat}» assegnata. Regola «{rule}» creata: {n} altri movimenti sistemati.", { cat: name, rule: r.rule_pattern, n: integer(r.auto_categorized) })
+          : t("«{cat}» assegnata. Regola «{rule}» creata.", { cat: name, rule: r.rule_pattern });
+      return t("«{cat}» assegnata.", { cat: name });
     });
 
   const addTag = (name: string) =>
@@ -115,100 +124,100 @@ export function TxDetail({ tx, onClose, tagSuggestions }: { tx: TxView | null; o
       return t("#{tag} rimosso.", { tag: name });
     });
 
-  const applyAmortize = () =>
+  // Amortization is applied as soon as it is picked: a choice of six, nothing to confirm.
+  const pickMonths = (v: string) => {
+    if (!v) return;
+    const m = Number(v);
+    if (m === months) return;
+    const before = months;
+    setMonths(m);
     run("amort", async () => {
-      await api.amortize(item.id, months);
-      return months > 1 ? t("Spesa spalmata su {n} mesi.", { n: months }) : t("Ammortamento rimosso.");
+      try {
+        await api.amortize(item.id, m);
+      } catch (e) {
+        setMonths(before);
+        throw e;
+      }
+      return m > 1 ? t("Spesa spalmata su {n} mesi.", { n: m }) : t("Ammortamento rimosso.");
     });
+  };
 
   const category = item.category ? categoryByName.get(item.category.toLowerCase()) : undefined;
-  const facts: [string, ReactNode][] = [
-    [t("Data"), fmtDate(item.date)],
-    ...(item.counterparty && item.counterparty !== item.merchant ? ([[t("Controparte"), item.counterparty]] as [string, ReactNode][]) : []),
-    ...(item.description ? ([[t("Descrizione"), item.description]] as [string, ReactNode][]) : []),
-    [t("Conto"), item.account],
-    ...(item.reconciled ? ([["PayPal", item.reconciled]] as [string, ReactNode][]) : []),
-    ...(item.category && item.categorized_by ? ([[t("Categoria"), BY[item.categorized_by] ?? item.categorized_by]] as [string, ReactNode][]) : []),
+  const meta = [fmtDate(item.date), item.account].filter(Boolean).join(" · ");
+  const spent = -(item.amount_eur ?? item.amount);
+  const extra: [string, string][] = [
+    ...(item.counterparty && item.counterparty !== item.merchant ? ([[t("Controparte"), item.counterparty]] as [string, string][]) : []),
+    ...(item.reconciled ? ([["PayPal", item.reconciled]] as [string, string][]) : []),
   ];
 
   return (
-    <ResponsiveDialog open={!!tx} onClose={onClose} title={title} description={fmtDate(item.date)}>
-      <div className="flex flex-col gap-5 pb-2">
-        <div className="flex items-center gap-3">
-          <CategoryIcon category={category} className="size-11 rounded-xl text-xl" />
-          <div className="flex flex-col">
-            <div className={cn("tabular text-3xl font-semibold tracking-tight", item.amount > 0 && "text-positive")}>{amountIn(item.amount, item.currency)}</div>
-            {inEuro(item.currency, item.amount_eur) && <div className="tabular text-sm text-muted-foreground">{inEuro(item.currency, item.amount_eur)}</div>}
-          </div>
-        </div>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-          {facts.map(([k, v]) => (
-            <div key={k} className="contents">
-              <dt className="text-muted-foreground">{k}</dt>
-              <dd className="break-words">{v}</dd>
+    <ResponsiveDialog open={!!tx} onClose={onClose} title={title} description={meta}>
+      <div className="flex flex-col gap-6 pb-2">
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center gap-3">
+            <CategoryIcon category={category} className="size-10 text-2xl" />
+            <div className="flex min-w-0 flex-col">
+              <div className={cn("tabular text-3xl font-semibold tracking-tight", item.amount > 0 && "text-positive")}>{amountIn(item.amount, item.currency)}</div>
+              {inEuro(item.currency, item.amount_eur) && <div className="tabular text-sm text-muted-foreground">{inEuro(item.currency, item.amount_eur)}</div>}
             </div>
-          ))}
-        </dl>
+          </div>
+          {(item.description || extra.length > 0) && (
+            <div className="flex flex-col gap-1.5 rounded-xl bg-muted/60 px-3 py-2.5 text-xs text-muted-foreground">
+              {extra.map(([k, v]) => (
+                <div key={k} className="flex gap-2">
+                  <span className="shrink-0">{k}</span>
+                  <span className="min-w-0 break-words text-foreground/80">{v}</span>
+                </div>
+              ))}
+              {item.description && <p className="font-mono leading-relaxed break-words">{item.description}</p>}
+            </div>
+          )}
+        </div>
 
-        <Separator />
-        <Section title={t("Categoria")}>
-          <CategoryPicker value={cat} onChange={setCat} allowNone ariaLabel={t("Categoria")} />
+        <Field label={t("Categoria")} note={item.category && item.categorized_by ? (BY[item.categorized_by] ?? item.categorized_by) : undefined}>
+          <div className="flex gap-2">
+            <CategoryPicker value={cat} onChange={setCat} allowNone ariaLabel={t("Categoria")} className="flex-1" />
+            {catDirty && (
+              <Button disabled={busy !== null} onClick={applyCategory}>
+                {busy === "cat" && <Loader2 className="animate-spin" />}
+                {t("Applica")}
+              </Button>
+            )}
+          </div>
           {canRule && (
-            <CheckRow
+            <FutureSwitch
               id="learn"
               checked={learn}
               onChange={setLearn}
-              title={t("Usa questa categoria anche per i prossimi movimenti di «{merchant}»", { merchant: item.merchant })}
-              hint={t("Crea una regola: vale per i movimenti futuri e per quelli passati ancora da categorizzare.")}
+              title={t("Anche per i prossimi di «{merchant}»", { merchant: item.merchant })}
+              hint={t("Crea una regola: vale anche per quelli passati ancora da categorizzare.")}
             />
           )}
-          <div>
-            <Button disabled={!cat || (!catChanged && !learn) || busy !== null} onClick={applyCategory}>
-              {busy === "cat" && <Loader2 className="animate-spin" />}
-              {learn ? t("Applica e crea regola") : t("Applica")}
-            </Button>
-          </div>
-        </Section>
+        </Field>
 
-        <Separator />
-        <Section title={t("Tag")}>
-          {item.tags.length ? (
-            <TagChips tags={item.tags} onRemove={removeTag} />
-          ) : (
-            <p className="text-sm text-muted-foreground">{t("Nessun tag. I tag sono liberi (#vacanza-londra, #lavoro, #rimborsabile…) e indipendenti dalla categoria.")}</p>
-          )}
+        <Field label={t("Tag")}>
+          {item.tags.length > 0 && <TagChips tags={item.tags} onRemove={removeTag} />}
           <TagAdd suggestions={tagSuggestions.filter((s) => !item.tags.includes(s))} onAdd={addTag} disabled={busy !== null} />
           {canRule && (
-            <CheckRow id="tagrule" checked={tagRule} onChange={setTagRule} title={t("Tagga automaticamente anche i prossimi movimenti di «{merchant}»", { merchant: item.merchant })} hint={t("Vale per i tag che aggiungi da ora.")} />
+            <FutureSwitch id="tagrule" checked={tagRule} onChange={setTagRule} title={t("Tagga anche i prossimi di «{merchant}»", { merchant: item.merchant })} hint={t("Vale per i tag che aggiungi da ora.")} />
           )}
-        </Section>
+        </Field>
 
         {item.amount < 0 && (
-          <>
-            <Separator />
-            <Section title={t("Ammortamento")}>
-              <p className="text-sm text-muted-foreground">{t("Una spesa grande può pesare 1/N al mese sul budget invece che tutta nel mese in cui l'hai fatta.")}</p>
-              <div className="flex gap-2">
-                <Select value={String(months)} onValueChange={(v) => setMonths(Number(v))}>
-                  <SelectTrigger className="flex-1" aria-label={t("Mesi di ammortamento")}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="0">{t("Nessuno")}</SelectItem>
-                    {[3, 6, 12, 24, 36].map((m) => (
-                      <SelectItem key={m} value={String(m)}>
-                        {t("{n} mesi ({amount} al mese)", { n: m, amount: euro(-(item.amount_eur ?? item.amount) / m) })}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Button variant="outline" disabled={months === (item.amortized_months ?? 0) || busy !== null} onClick={applyAmortize}>
-                  {busy === "amort" && <Loader2 className="animate-spin" />}
-                  {t("Applica")}
-                </Button>
-              </div>
-            </Section>
-          </>
+          <Field label={t("Ammortamento, in mesi")} note={busy === "amort" ? <Loader2 className="size-3.5 animate-spin" aria-label={t("Salvataggio…")} /> : undefined}>
+            <ToggleGroup type="single" variant="outline" size="sm" value={String(months)} onValueChange={pickMonths} disabled={busy !== null} aria-label={t("Mesi di ammortamento")} className="w-full">
+              {MONTHS.map((m) => (
+                <ToggleGroupItem key={m} value={String(m)} className="flex-1 tabular" aria-label={m ? t("{n} mesi", { n: m }) : t("Nessuno")}>
+                  {m || t("Nessuno")}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+            <p className="text-xs text-muted-foreground">
+              {months > 1
+                ? t("Pesa {amount} al mese sul budget per {n} mesi.", { amount: euro(spent / months), n: months })
+                : t("Una spesa grande può pesare 1/N al mese sul budget invece che tutta nel mese in cui l'hai fatta.")}
+            </p>
+          </Field>
         )}
       </div>
     </ResponsiveDialog>
