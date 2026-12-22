@@ -79,9 +79,16 @@ Component: `web/src/components/charts/Runway.tsx`.
 - Desktop: a header with the mark, a pill navigation (selected tab in ink), settings and Sync.
   Content up to 72rem wide.
 - Phone: the mark and two icon buttons on top, the tab bar at the bottom.
-- Overview, top to bottom: headline answer (with “How it's calculated”), alerts, four tiles (per day,
+- Overview, top to bottom: headline answer (with “How it's calculated”), one line with only the
+  critical alerts grouped by kind (“● 3 budgets over · ● 2 failed syncs”), four tiles (per day,
   this week, balance with 30-day change, to sort out), then the runway (3/5) beside the budgets
   closest to their limit (2/5).
+- Notifications: every alert lives in a side panel behind the bell in the header, grouped as to fix
+  (critical), to keep an eye on (warning) and good to know (info). The bell carries the state dot of
+  the most urgent one.
+- Footer: version (linked to its release), GitHub, guide, what's new, report a problem. Quiet text.
+- Default category names are stored in Italian (rules and budgets refer to them by name); in English
+  `catName()` shows them translated. Names the user chose show as typed.
 - Cards: radius 22px, white/brown on the ground, hairline ring, no heavy shadows.
 - State is a small dot plus plain text (“● On track”, “● Synced 4 hours ago”), the same dot as the
   mark's full stop. No coloured pills or badges for status and meta: they are quiet muted text.

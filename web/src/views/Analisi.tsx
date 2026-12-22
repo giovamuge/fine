@@ -13,7 +13,7 @@ import { BalanceChart } from "@/components/charts/BalanceChart";
 import { TrendChart } from "@/components/charts/TrendChart";
 import { api } from "@/lib/api";
 import { useApp } from "@/lib/app-state";
-import { CategoryDot, CategoryIcon } from "@/lib/categories";
+import { CategoryDot, CategoryIcon, catName } from "@/lib/categories";
 import { CADENCE_SHORT, addMonths, euro, fmtDateShortYear, fmtMonth, integer, iso, percent, plural, signed, ym } from "@/lib/format";
 import { Link, href, navigate, useRoute } from "@/lib/router";
 import { useAsync } from "@/lib/useAsync";
@@ -62,7 +62,7 @@ function TableToggle({ pressed, onChange }: { pressed: boolean; onChange: (v: bo
 }
 
 export function Analisi() {
-  const { version, categoryByName } = useApp();
+  const { version, categoryByName, status } = useApp();
   const route = useRoute();
   const thisMonth = ym(new Date());
   const [month, setMonth] = useState(thisMonth);
@@ -74,7 +74,6 @@ export function Analisi() {
   const summary = useAsync(() => api.summary(month), [version, month]);
   const trend = useAsync(() => api.trend(), [version]);
   const balance = useAsync(() => api.balance(range), [version, range]);
-  const status = useAsync(() => api.status(), [version]);
   const tr = tagRange(tagPeriod);
   const tags = useAsync(() => api.tags(tr.from), [version, tr.from]);
   const recurring = useAsync(() => api.recurring(), [version]);
@@ -149,7 +148,7 @@ export function Analisi() {
                         name: (
                           <span className="flex items-center gap-2">
                             <CategoryDot category={none ? undefined : (cat ?? { name: c.category, color: null })} />
-                            <span className="truncate">{none ? t("Da categorizzare") : c.category}</span>
+                            <span className="truncate">{none ? t("Da categorizzare") : catName(c.category)}</span>
                           </span>
                         ),
                         icon: <CategoryIcon category={none ? undefined : (cat ?? { name: c.category, color: null, icon: null })} />,
@@ -359,7 +358,7 @@ export function Analisi() {
                             )}
                           </span>
                           <span className="text-xs text-muted-foreground">
-                            {r.category ?? t("senza categoria")} · {t("prossima {date}", { date: fmtDateShortYear(r.next_expected) })} · {tn(r.occurrences, "{n} volta", "{n} volte", { n: integer(r.occurrences) })}
+                            {r.category ? catName(r.category) : t("senza categoria")} · {t("prossima {date}", { date: fmtDateShortYear(r.next_expected) })} · {tn(r.occurrences, "{n} volta", "{n} volte", { n: integer(r.occurrences) })}
                           </span>
                         </div>
                         <span className="tabular shrink-0 text-sm">

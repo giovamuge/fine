@@ -17,7 +17,7 @@ import { ResponsiveDialog } from "@/components/ResponsiveDialog";
 import { Empty, Rows } from "@/components/States";
 import { api, errorMessage } from "@/lib/api";
 import { useApp } from "@/lib/app-state";
-import { COLORS, COLOR_LABEL, CategoryIcon, EMOJI, KINDS, KIND_HINT, KIND_LABEL, SWATCH, colorOf, type CategoryColor } from "@/lib/categories";
+import { COLORS, COLOR_LABEL, CategoryIcon, EMOJI, KINDS, KIND_HINT, KIND_LABEL, SWATCH, catName, colorOf, type CategoryColor } from "@/lib/categories";
 import { euro, integer, plural, ym } from "@/lib/format";
 import { href, navigate } from "@/lib/router";
 import { useToast } from "@/lib/toast";
@@ -87,7 +87,7 @@ export function Categorie() {
                   <button type="button" onClick={() => setEditing(c)} className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset">
                     <CategoryIcon category={c} />
                     <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="truncate text-sm font-medium">{c.name}</span>
+                      <span className="truncate text-sm font-medium">{catName(c.name)}</span>
                       <span className="text-xs text-muted-foreground">
                         {plural(c.transactions, "movimento", "movimenti")} · {plural(c.rules, "regola", "regole")}
                       </span>
