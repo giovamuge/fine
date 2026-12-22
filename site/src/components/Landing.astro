@@ -1,0 +1,260 @@
+---
+// The landing page, in either language. Light and dark follow the system, as the dashboard does.
+import "@fontsource-variable/bricolage-grotesque";
+import "@fontsource-variable/geist-mono";
+// Inlined: one small stylesheet, no extra request before the first paint.
+import landingCss from "../styles/landing.css?raw";
+import type { ImageMetadata } from "astro";
+import { copy, type Lang } from "../i18n/landing";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const c = copy[lang];
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+const home = lang === "en" ? base : `${base}it/`;
+const docs = lang === "en" ? `${base}docs/` : `${base}it/docs/`;
+const REPO = "https://github.com/giovamuge/fine";
+const site = Astro.site!.toString().replace(/\/$/, "");
+const url = (path: string) => `${site}${path}`;
+
+const shots = import.meta.glob<{ default: ImageMetadata }>("../assets/screens/*.webp", { eager: true });
+const shot = (name: string) => {
+  const img = shots[`../assets/screens/${name}.webp`]?.default;
+  if (!img) throw new Error(`missing screenshot ${name}`);
+  return img;
+};
+const hero = { light: shot(`overview-${lang}-light`), dark: shot(`overview-${lang}-dark`) };
+const phone = shot(`phone-${lang}-dark`);
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "fine",
+  description: c.description,
+  url: url(home),
+  image: url(`${base}og.png`),
+  applicationCategory: "FinanceApplication",
+  operatingSystem: "macOS, Linux",
+  inLanguage: lang,
+  license: "https://opensource.org/licenses/MIT",
+  isAccessibleForFree: true,
+  offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
+  codeRepository: REPO,
+  programmingLanguage: "Rust",
+  downloadUrl: `${REPO}/releases`,
+};
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{c.title}</title>
+    <meta name="description" content={c.description} />
+    <link rel="canonical" href={url(home)} />
+    <link rel="alternate" hreflang="en" href={url(base)} />
+    <link rel="alternate" hreflang="it" href={url(`${base}it/`)} />
+    <link rel="alternate" hreflang="x-default" href={url(base)} />
+    <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
+    <link rel="sitemap" href={`${base}sitemap-index.xml`} />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f7f3ee" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1a1411" media="(prefers-color-scheme: dark)" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="fine" />
+    <meta property="og:locale" content={lang === "en" ? "en_GB" : "it_IT"} />
+    <meta property="og:locale:alternate" content={lang === "en" ? "it_IT" : "en_GB"} />
+    <meta property="og:title" content={c.title} />
+    <meta property="og:description" content={c.description} />
+    <meta property="og:url" content={url(home)} />
+    <meta property="og:image" content={url(`${base}og.png`)} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={c.hero.shotAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={c.title} />
+    <meta name="twitter:description" content={c.description} />
+    <meta name="twitter:image" content={url(`${base}og.png`)} />
+    <style is:inline set:html={landingCss}></style>
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  </head>
+  <body>
+    <a class="skip" href="#main">{lang === "en" ? "Skip to content" : "Vai al contenuto"}</a>
+    <header class="nav wrap">
+      <a class="mark" href={home} aria-label="fine">f<span>.</span></a>
+      <nav aria-label={lang === "en" ? "Site" : "Sito"}>
+        <a href={docs}>{c.nav.docs}</a>
+        <a href={REPO}>GitHub</a>
+        <a href={`${base}${c.nav.otherHref}`} hreflang={lang === "en" ? "it" : "en"} lang={lang === "en" ? "it" : "en"}>{c.nav.other}</a>
+        <a class="nav-action" href="#install">{c.nav.install}</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="hero wrap" aria-labelledby="hero-head">
+        <div class="hero-text">
+          <h1 id="hero-head">{c.hero.head}<span class="stop">.</span></h1>
+          <p class="lede">{c.hero.line}</p>
+          <div class="hero-actions">
+            <div class="cmd">
+              <code>curl -fsSL https://raw.githubusercontent.com/giovamuge/fine/main/install.sh | sh</code>
+              <button type="button" class="copy" hidden data-copy="curl -fsSL https://raw.githubusercontent.com/giovamuge/fine/main/install.sh | sh" data-done={c.hero.copied}>{c.hero.copy}</button>
+            </div>
+            <a class="link" href={docs}>{c.hero.docs}</a>
+          </div>
+        </div>
+        <picture class="hero-shot">
+          <source srcset={phone.src} media="(max-width: 640px)" width={phone.width} height={phone.height} />
+          <source srcset={hero.dark.src} media="(prefers-color-scheme: dark)" width={hero.dark.width} height={hero.dark.height} />
+          <img src={hero.light.src} width={hero.light.width} height={hero.light.height} alt={c.hero.shotAlt} fetchpriority="high" />
+        </picture>
+      </section>
+
+      <section class="ask wrap" aria-labelledby="ask-head">
+        <div class="section-head">
+          <h2 id="ask-head">{c.ask.head}</h2>
+          <p>{c.ask.lead}</p>
+        </div>
+        <ol class="ask-list">
+          {
+            c.ask.items.map((it) => (
+              <li>
+                <q>{it.q}</q>
+                <code>{it.tool}</code>
+              </li>
+            ))
+          }
+        </ol>
+      </section>
+
+      <section class="how" aria-labelledby="how-head">
+        <div class="wrap">
+          <h2 id="how-head">{c.how.head}</h2>
+          <ol class="flow">
+            {
+              c.how.flow.map((f) => (
+                <li>
+                  <strong>{f.name}</strong>
+                  <span>{f.note}</span>
+                </li>
+              ))
+            }
+          </ol>
+          <p class="bank">{c.how.bank}</p>
+          <dl class="facts">
+            {
+              c.how.facts.map((f) => (
+                <div>
+                  <dt>{f.k}</dt>
+                  <dd>{f.v}</dd>
+                </div>
+              ))
+            }
+          </dl>
+        </div>
+      </section>
+
+      <section class="screens wrap" aria-labelledby="screens-head">
+        <div class="section-head">
+          <h2 id="screens-head">{c.screens.head}</h2>
+          <p>{c.screens.lead}</p>
+        </div>
+        <div class="screens-grid">
+          <ul class="strip">
+            {
+              c.screens.items.map((s) => {
+                const light = shot(`${s.key}-${lang}-light`);
+                const dark = shot(`${s.key}-${lang}-dark`);
+                return (
+                  <li>
+                    <figure>
+                      <picture>
+                        <source srcset={dark.src} media="(prefers-color-scheme: dark)" width={dark.width} height={dark.height} />
+                        <img src={light.src} width={light.width} height={light.height} alt={`${c.screens.altPrefix}${s.label}`} loading="lazy" />
+                      </picture>
+                      <figcaption>{s.label}</figcaption>
+                    </figure>
+                  </li>
+                );
+              })
+            }
+          </ul>
+          <figure class="phone">
+            <img src={phone.src} width={phone.width} height={phone.height} alt={`${c.screens.altPrefix}${c.screens.phone}`} loading="lazy" />
+            <figcaption>{c.screens.phone}</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="privacy wrap" aria-labelledby="privacy-head">
+        <h2 id="privacy-head">{c.privacy.head}</h2>
+        <dl>
+          {
+            c.privacy.items.map((p) => (
+              <div>
+                <dt>{p.k}</dt>
+                <dd>{p.v}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </section>
+
+      <section id="install" class="install" aria-labelledby="install-head">
+        <div class="wrap">
+          <div class="section-head">
+            <h2 id="install-head">{c.install.head}</h2>
+            <p>{c.install.lead}</p>
+          </div>
+          <ol class="steps">
+            {
+              c.install.steps.map((s) => (
+                <li>
+                  <span class="step-note">{s.note}</span>
+                  <div class="cmd">
+                    <code>{s.cmd}</code>
+                    <button type="button" class="copy" hidden data-copy={s.cmd} data-done={c.hero.copied}>
+                      {c.hero.copy}
+                    </button>
+                  </div>
+                </li>
+              ))
+            }
+          </ol>
+          <a class="button" href={`${docs}setup/`}>{c.install.guide}</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer wrap">
+      <div>
+        <a class="mark" href={home} aria-label="fine">f<span>.</span></a>
+        <p>{c.footer.tagline}</p>
+      </div>
+      <nav aria-label={lang === "en" ? "Project" : "Progetto"}>
+        <a href={docs}>{c.footer.links.docs}</a>
+        <a href={REPO}>{c.footer.links.github}</a>
+        <a href={`${REPO}/releases`}>{c.footer.links.releases}</a>
+        <a href={`${REPO}/issues/new`}>{c.footer.links.issues}</a>
+        <a href={`${REPO}/blob/main/LICENSE`}>{c.footer.links.license}</a>
+        <a href={`${base}${c.nav.otherHref}`} hreflang={lang === "en" ? "it" : "en"} lang={lang === "en" ? "it" : "en"}>{c.nav.other}</a>
+      </nav>
+    </footer>
+
+    <script>
+      // The commands are plain text without scripting; this only adds the copy button.
+      for (const b of document.querySelectorAll<HTMLButtonElement>("button.copy")) {
+        b.hidden = !navigator.clipboard;
+        const label = b.textContent;
+        b.addEventListener("click", async () => {
+          await navigator.clipboard.writeText(b.dataset.copy ?? "");
+          b.textContent = b.dataset.done ?? label;
+          setTimeout(() => (b.textContent = label), 1600);
+        });
+      }
+    </script>
+  </body>
+</html>
