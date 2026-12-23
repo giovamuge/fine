@@ -145,9 +145,9 @@ code {
 
 /* ---------- nav ---------- */
 .nav {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
   gap: 24px;
   height: 80px;
 }
@@ -157,6 +157,7 @@ code {
   font-weight: 800;
   letter-spacing: -0.06em;
   line-height: 1;
+  color: var(--ink);
   text-decoration: none;
 }
 
@@ -164,14 +165,20 @@ code {
   color: var(--sage);
 }
 
-.nav nav {
+.nav-links,
+.nav-end,
+.menu nav {
   display: flex;
   align-items: center;
   gap: 4px;
   font-size: 15px;
 }
 
-.nav nav a {
+.nav-end {
+  justify-self: end;
+}
+
+.nav a {
   padding: 8px 12px;
   border-radius: 999px;
   color: var(--muted);
@@ -179,11 +186,11 @@ code {
   transition: color 150ms var(--ease), background-color 150ms var(--ease);
 }
 
-.nav nav a:hover {
+.nav a:hover {
   color: var(--ink);
 }
 
-.nav nav .icon {
+.nav .icon {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -192,25 +199,76 @@ code {
   font-weight: 600;
 }
 
-.nav nav .icon svg {
+.nav svg {
   width: 20px;
   height: 20px;
 }
 
-.nav nav .icon + .icon {
-  margin-left: -4px;
-}
-
-.nav nav .nav-action {
+.nav .nav-action {
   margin-left: 8px;
   background: var(--ink);
   color: var(--ink-on);
   font-weight: 600;
 }
 
-.nav nav .nav-action:hover {
+.nav .nav-action:hover {
   color: var(--ink-on);
   background: color-mix(in oklch, var(--ink) 86%, var(--ground));
+}
+
+/* Below the width where the links fit, they fold into a menu that works without scripts. */
+.menu {
+  display: none;
+  position: relative;
+}
+
+.menu summary {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  color: var(--muted);
+  cursor: pointer;
+  list-style: none;
+  transition: color 150ms var(--ease), background-color 150ms var(--ease);
+}
+
+.menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.menu summary:hover,
+.menu[open] summary {
+  color: var(--ink);
+  background: var(--tint);
+}
+
+.menu summary:focus-visible {
+  outline: 2px solid var(--sage);
+  outline-offset: 2px;
+}
+
+.menu nav {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 10;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 200px;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.menu nav a {
+  border-radius: 10px;
+}
+
+.menu nav a:hover {
+  background: var(--tint);
 }
 
 /* ---------- hero: the claim, and the conversation that proves it ---------- */
@@ -273,9 +331,11 @@ h1 {
   pointer-events: none;
 }
 
+/* One row at every width: on a narrow screen the tabs scroll sideways instead of wrapping. */
 .tabs {
   display: flex;
-  flex-wrap: wrap;
+  overflow-x: auto;
+  scrollbar-width: none;
   gap: 4px;
   width: fit-content;
   max-width: 100%;
@@ -286,6 +346,8 @@ h1 {
 }
 
 .tab {
+  flex: none;
+  white-space: nowrap;
   padding: 8px 12px;
   border-radius: 8px;
   font-size: 15px;
@@ -532,30 +594,30 @@ h1 {
 }
 
 /* Playing: every turn holds its place and only fades in, so the page never reflows. */
-.chat-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
-  font-size: 13px;
-  color: var(--panel-muted);
-}
-
 .dots {
   display: none;
 }
 
 .js .play .window {
-  height: 500px;
+  position: relative;
+  height: clamp(360px, calc(100svh - 252px), 548px);
   overflow: hidden;
 }
 
-.js .play .log {
-  transition: transform 600ms var(--ease), opacity 400ms var(--ease);
+/* The turns leaving at the top fade into the panel: a still layer, so scrolling stays cheap. */
+.js .play .window::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: 40px;
+  background: linear-gradient(var(--panel), transparent);
+  pointer-events: none;
 }
 
-.js .play .log.fading {
-  opacity: 0;
+.js .play .log {
+  padding-top: 32px;
+  transition: transform 600ms var(--ease);
 }
 
 .js .play .log.reset,
@@ -1020,6 +1082,18 @@ h2 {
 
 /* ---------- small screens ---------- */
 @media (max-width: 960px) {
+  .nav {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .nav-links {
+    display: none;
+  }
+
+  .menu {
+    display: block;
+  }
+
   .hero,
   .ask {
     grid-template-columns: minmax(0, 1fr);
@@ -1032,16 +1106,12 @@ h2 {
 }
 
 @media (max-width: 640px) {
-  .nav nav a:not(.nav-action):not(.icon) {
-    display: none;
-  }
-
   .chat {
     padding: 20px;
   }
 
   .js .play .window {
-    height: 420px;
+    height: clamp(360px, 60svh, 468px);
   }
 
   .path,

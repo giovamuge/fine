@@ -62,6 +62,12 @@ const jsonLd = {
   programmingLanguage: "Rust",
   downloadUrl: `${REPO}/releases`,
 };
+const links = [
+  { href: "#examples", label: c.nav.examples },
+  { href: "#how", label: c.nav.how },
+  { href: "#privacy", label: c.nav.privacy },
+  { href: docs, label: c.nav.docs },
+];
 ---
 
 <!doctype html>
@@ -101,8 +107,18 @@ const jsonLd = {
     <a class="skip" href="#main">{lang === "en" ? "Skip to content" : "Vai al contenuto"}</a>
     <header class="nav wrap">
       <a class="mark" href={home} aria-label="fine">f<span>.</span></a>
-      <nav aria-label={lang === "en" ? "Site" : "Sito"}>
-        <a href={docs}>{c.nav.docs}</a>
+      <nav class="nav-links" aria-label={lang === "en" ? "Site" : "Sito"}>
+        {links.map((l) => <a href={l.href}>{l.label}</a>)}
+      </nav>
+      <div class="nav-end">
+        <details class="menu">
+          <summary aria-label={c.nav.menu}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 8h16M4 16h16" /></svg>
+          </summary>
+          <nav aria-label={c.nav.menu}>
+            {links.map((l) => <a href={l.href}>{l.label}</a>)}
+          </nav>
+        </details>
         <a class="icon" href={REPO} aria-label="GitHub" title="GitHub">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" /></svg>
         </a>
@@ -111,7 +127,7 @@ const jsonLd = {
           <span aria-hidden="true">{other.toUpperCase()}</span>
         </a>
         <a class="nav-action" href="#install">{c.nav.install}</a>
-      </nav>
+      </div>
     </header>
 
     <main id="main">
@@ -148,9 +164,6 @@ const jsonLd = {
         </div>
 
         <figure class="chat" aria-label={c.chat.label}>
-          <div class="chat-bar">
-            <span>Claude</span>
-          </div>
           <div class="window">
           <div class="log">
             <div class="turn you"><p>{c.chat.q1}</p></div>
@@ -265,7 +278,7 @@ const jsonLd = {
         </div>
       </section>
 
-      <section class="ask wrap" aria-labelledby="ask-head">
+      <section id="examples" class="ask wrap" aria-labelledby="ask-head">
         <div class="section-head">
           <h2 id="ask-head">{c.ask.head}</h2>
           <p>{c.ask.lead}</p>
@@ -287,7 +300,7 @@ const jsonLd = {
         </ul>
       </section>
 
-      <section class="how wrap" aria-labelledby="how-head">
+      <section id="how" class="how wrap" aria-labelledby="how-head">
         <h2 id="how-head">{c.how.head}</h2>
         <ol class="path">
           {
@@ -314,7 +327,7 @@ const jsonLd = {
           </dl>
           <a class="link" href={`${docs}setup/`}>{c.how.eb.link}</a>
         </div>
-        <h3 class="sub">{c.privacy.head}</h3>
+        <h3 id="privacy" class="sub">{c.privacy.head}</h3>
         <dl class="facts">
           {
             c.privacy.items.map((f) => (
@@ -369,16 +382,15 @@ const jsonLd = {
     </footer>
 
     <script define:vars={{ approve: c.chat.consent.approve }}>
-      // The chat plays itself in a loop while it is on screen. Every turn keeps its place, so
-      // nothing reflows: turns fade in and the log slides up (transform only). Without
-      // scripting, or with reduced motion, the whole conversation stays as written.
+      // The chat plays itself while it is on screen, without end: when the conversation is over,
+      // a copy of it follows below and the log keeps sliding up, like a chat that never stops.
+      // Every turn keeps its place, so nothing reflows: turns fade in and the log moves with
+      // transform only. Without scripting, or with reduced motion, the conversation stays as written.
       const chat = document.querySelector(".chat");
       if (chat && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        const turns = [...chat.querySelectorAll(".turn")];
         const win = chat.querySelector(".window");
         const log = chat.querySelector(".log");
-        const button = chat.querySelector(".approve");
-        const label = button.querySelector("span");
+        const source = [...log.children];
         let visible = false;
         new IntersectionObserver((entries) => {
           visible = entries.some((e) => e.isIntersecting);
@@ -393,40 +405,56 @@ const jsonLd = {
           const over = t.offsetTop + t.offsetHeight - win.clientHeight;
           log.style.transform = `translateY(${-Math.max(0, over)}px)`;
         };
-        const reset = () => {
-          log.classList.add("reset");
+        const prepare = (turns) => {
           for (const t of turns) t.classList.remove("shown", "said");
-          button.classList.remove("done");
-          label.textContent = approve;
-          log.style.transform = "";
-          void log.offsetHeight;
-          log.classList.remove("reset");
+          const b = turns.map((t) => t.querySelector(".approve")).find(Boolean);
+          b.classList.remove("done");
+          b.querySelector("span").textContent = approve;
+        };
+        const play = async (turns) => {
+          for (const t of turns) {
+            const ai = t.classList.contains("ai");
+            await wait(ai ? 250 : 500);
+            t.classList.add("shown");
+            follow(t);
+            if (ai) {
+              await wait(900);
+              t.classList.add("said");
+            }
+            const b = t.querySelector(".approve");
+            if (b) {
+              await wait(1400);
+              b.classList.add("done");
+              b.querySelector("span").textContent = b.dataset.approved;
+            }
+            await wait(ai ? 1300 : 400);
+          }
         };
         const loop = async () => {
           document.documentElement.classList.add("js");
           chat.classList.add("play");
+          let current = source;
+          prepare(current);
+          await play(current);
           for (;;) {
-            reset();
-            for (const t of turns) {
-              const ai = t.classList.contains("ai");
-              await wait(ai ? 250 : 500);
-              t.classList.add("shown");
-              follow(t);
-              if (ai) {
-                await wait(900);
-                t.classList.add("said");
-              }
-              if (t.contains(button)) {
-                await wait(1400);
-                button.classList.add("done");
-                label.textContent = button.dataset.approved;
-              }
-              await wait(ai ? 1300 : 400);
-            }
-            await wait(2600);
-            log.classList.add("fading");
-            await wait(500);
-            log.classList.remove("fading");
+            await wait(1200);
+            // The next round follows below, hidden from screen readers until it is the only one.
+            const next = source.map((t) => {
+              const c = t.cloneNode(true);
+              c.setAttribute("aria-hidden", "true");
+              return c;
+            });
+            prepare(next);
+            log.append(...next);
+            await play(next);
+            // The finished round is far above the window by now: drop it and keep the view still.
+            log.classList.add("reset");
+            for (const t of current) t.remove();
+            follow(next[next.length - 1]);
+            void log.offsetHeight;
+            log.classList.remove("reset");
+            for (const t of next) t.removeAttribute("aria-hidden");
+            current = next;
           }
         };
         loop();

@@ -6,7 +6,7 @@ export const copy = {
     title: "fine: personal finance on your bank data, with the AI you already use",
     description:
       "fine syncs your bank transactions to your disk and lets Claude, ChatGPT or a local model answer how much you can still spend. Read-only, self-hosted, open source.",
-    nav: { docs: "Docs", install: "Install", other: "Italiano", otherHref: "it/" },
+    nav: { examples: "Examples", how: "How it works", privacy: "Privacy", docs: "Docs", menu: "Menu", install: "Install", other: "Italiano", otherHref: "it/" },
     hero: {
       head: "Your AI knows what’s left to spend",
       line: "Your bank through Enable Banking, the transactions on your disk, the answers from your AI.",
@@ -130,7 +130,7 @@ export const copy = {
     title: "fine: finanza personale sui tuoi dati bancari, con la AI che usi già",
     description:
       "fine sincronizza i movimenti bancari sul tuo disco e fa rispondere Claude, ChatGPT o un modello locale su quanto puoi ancora spendere. Sola lettura, self-hosted, open source.",
-    nav: { docs: "Documentazione", install: "Installa", other: "English", otherHref: "" },
+    nav: { examples: "Esempi", how: "Come funziona", privacy: "Privacy", docs: "Documentazione", menu: "Menu", install: "Installa", other: "English", otherHref: "" },
     hero: {
       head: "La tua AI sa quanto puoi spendere",
       line: "La tua banca tramite Enable Banking, i movimenti sul tuo disco, le risposte dalla tua AI.",
