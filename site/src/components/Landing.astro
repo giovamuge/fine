@@ -143,26 +143,44 @@ const jsonLd = {
         </div>
 
         <figure class="chat" aria-label={c.chat.label}>
-          <div class="turn you"><p>{c.chat.q1}</p></div>
-          <div class="turn ai">
-            <p class="tool"><code>fine: status</code></p>
-            <p>{c.chat.a1[0]}<strong>{c.chat.a1[1]}</strong>{c.chat.a1[2]}</p>
+          <div class="log">
+            <div class="turn you"><p>{c.chat.q1}</p></div>
+            <div class="turn ai">
+              <p class="tool"><code>fine connect</code></p>
+              <p>{c.chat.a1}</p>
+              <div class="consent">
+                <p class="consent-head">{c.chat.consent.head}</p>
+                <dl>
+                  {
+                    c.chat.consent.rows.map(([k, v]) => (
+                      <div>
+                        <dt>{k}</dt>
+                        <dd>{v}</dd>
+                      </div>
+                    ))
+                  }
+                </dl>
+                <p class="approve" data-approved={c.chat.consent.approved}>
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg>
+                  <span>{c.chat.consent.approved}</span>
+                </p>
+              </div>
+            </div>
+            <div class="turn ai">
+              <p class="tool"><code>fine: sync</code></p>
+              <p>{c.chat.a2[0]}<strong>{c.chat.a2[1]}</strong>{c.chat.a2[2]}</p>
+            </div>
+            <div class="turn ai">
+              <p class="tool"><code>fine: categorize</code></p>
+              <p>{c.chat.a3}</p>
+            </div>
+            <div class="turn you"><p>{c.chat.q2}</p></div>
+            <div class="turn ai">
+              <p class="tool"><code>fine: status</code></p>
+              <p>{c.chat.a4[0]}<strong>{c.chat.a4[1]}</strong>{c.chat.a4[2]}</p>
+            </div>
           </div>
-          <div class="turn you"><p>{c.chat.q2}</p></div>
-          <div class="turn ai">
-            <p class="tool"><code>fine: recurring</code></p>
-            <p>{c.chat.a2}</p>
-            <ul class="subs">
-              {
-                c.chat.subs.map((s) => (
-                  <li>
-                    <span>{s.name}</span>
-                    <span class="num">{s.amount}</span>
-                  </li>
-                ))
-              }
-            </ul>
-          </div>
+          <button class="replay idle" type="button">{c.chat.replay}</button>
         </figure>
       </section>
 
@@ -316,6 +334,61 @@ const jsonLd = {
       </nav>
     </footer>
 
+    <script define:vars={{ approve: c.chat.consent.approve }}>
+      // The chat plays itself once it is in view. Without scripting, or with reduced motion,
+      // the whole conversation stays on the page as written.
+      const chat = document.querySelector(".chat");
+      const log = chat?.querySelector(".log");
+      if (chat && log && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        const turns = [...log.querySelectorAll(".turn")];
+        const replay = chat.querySelector(".replay");
+        const approved = chat.querySelector(".approve");
+        const label = approved.querySelector("span");
+        const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+        const follow = () => log.scrollTo({ top: log.scrollHeight, behavior: "smooth" });
+        let run = 0;
+        const play = async () => {
+          const id = ++run;
+          replay.classList.add("idle");
+          chat.classList.add("play");
+          for (const t of turns) t.classList.remove("shown", "thinking");
+          approved.classList.remove("done");
+          label.textContent = approve;
+          log.scrollTop = 0;
+          for (const t of turns) {
+            await wait(t.classList.contains("you") ? 700 : 300);
+            if (id !== run) return;
+            if (t.classList.contains("ai")) {
+              t.classList.add("shown", "thinking");
+              follow();
+              await wait(1100);
+              if (id !== run) return;
+              t.classList.remove("thinking");
+            } else {
+              t.classList.add("shown");
+            }
+            follow();
+            if (t.contains(approved)) {
+              await wait(1800);
+              if (id !== run) return;
+              approved.classList.add("done");
+              label.textContent = approved.dataset.approved;
+              await wait(900);
+            } else {
+              await wait(t.classList.contains("you") ? 500 : 1400);
+            }
+          }
+          replay.classList.remove("idle");
+        };
+        replay.addEventListener("click", play);
+        new IntersectionObserver((entries, io) => {
+          if (entries.some((e) => e.isIntersecting)) {
+            io.disconnect();
+            play();
+          }
+        }, { threshold: 0.4 }).observe(chat);
+      }
+    </script>
     <script>
       // The commands are plain text without scripting; this only adds the copy button.
       for (const b of document.querySelectorAll<HTMLButtonElement>("button.copy")) {

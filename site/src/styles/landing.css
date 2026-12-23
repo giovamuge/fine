@@ -395,9 +395,6 @@ h1 {
 }
 
 .chat {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
   padding: 28px;
   background: var(--panel);
   color: var(--panel-ink);
@@ -406,8 +403,14 @@ h1 {
   line-height: 1.5;
 }
 
+.log {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 .turn p + p,
-.turn p + ul {
+.turn p + div {
   margin-top: 8px;
 }
 
@@ -433,16 +436,148 @@ h1 {
   color: var(--panel-muted);
 }
 
-.subs {
-  border-top: 1px solid var(--panel-line);
+/* The bank's consent, as a card inside the answer: what you approve, said plainly. */
+.consent {
+  padding: 16px;
+  border: 1px solid var(--panel-line);
+  border-radius: 14px;
+  font-size: 15px;
 }
 
-.subs li {
+.consent-head {
+  font-weight: 600;
+}
+
+.consent dl {
+  margin-top: 8px;
+}
+
+.consent dl div {
   display: flex;
   justify-content: space-between;
   gap: 16px;
-  padding-block: 8px;
+  padding-block: 4px;
   border-bottom: 1px solid var(--panel-line);
+}
+
+.consent dt {
+  color: var(--panel-muted);
+}
+
+.approve {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--panel-ink);
+  color: var(--panel);
+  font-weight: 600;
+  transition: background-color 300ms var(--ease), color 300ms var(--ease), transform 100ms var(--ease);
+}
+
+.approve svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.approve:not(.done) svg {
+  display: none;
+}
+
+.play .approve:not(.done) {
+  animation: press 300ms var(--ease) 1500ms both;
+}
+
+.approve.done,
+.chat:not(.play) .approve {
+  background: color-mix(in oklch, var(--panel-sage) 22%, transparent);
+  color: var(--panel-sage);
+}
+
+@keyframes press {
+  50% {
+    transform: scale(0.96);
+  }
+}
+
+/* Playing: a fixed window that follows the conversation, the older turns scrolling away. */
+.play .log {
+  height: 560px;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, transparent, var(--panel) 48px);
+}
+
+.play .turn:not(.shown) {
+  display: none;
+}
+
+.play .turn.shown {
+  animation: rise 360ms var(--ease) both;
+}
+
+.play .ai.thinking > * {
+  display: none;
+}
+
+.play .ai.thinking::before {
+  content: "";
+  display: block;
+  width: 40px;
+  height: 12px;
+  background: radial-gradient(circle, var(--panel-muted) 3px, transparent 3.5px) 0 50% / 14px 12px repeat-x;
+  animation: think 900ms var(--ease) infinite alternate;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes think {
+  from {
+    opacity: 0.35;
+  }
+}
+
+.replay {
+  display: block;
+  margin: 16px 0 0 auto;
+  padding: 8px 12px;
+  border: 1px solid var(--panel-line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--panel-ink);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 150ms var(--ease);
+}
+
+.chat:not(.play) .replay,
+.replay.idle {
+  visibility: hidden;
+}
+
+.chat:not(.play) .replay {
+  display: none;
+}
+
+.replay:hover {
+  background: var(--panel-raised);
+}
+
+.replay:focus-visible {
+  outline: 2px solid var(--panel-sage);
+  outline-offset: 2px;
 }
 
 .num {
@@ -852,6 +987,10 @@ h2 {
 
   .chat {
     padding: 20px;
+  }
+
+  .play .log {
+    height: 480px;
   }
 
   .path,
