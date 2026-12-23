@@ -164,19 +164,6 @@ code {
   color: var(--sage);
 }
 
-.brand {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  text-decoration: none;
-}
-
-.brand .name {
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-}
-
 .nav nav {
   display: flex;
   align-items: center;
@@ -215,6 +202,19 @@ code {
   gap: 48px;
   align-items: start;
   padding-block: clamp(40px, 8vh, 96px) clamp(64px, 10vh, 112px);
+}
+
+/* The product's name, set as the wordmark above the headline. */
+.hero-name {
+  margin: 0 0 24px;
+  font-size: clamp(64px, 8vw, 104px);
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  line-height: 0.85;
+}
+
+.hero-name span {
+  color: var(--sage);
 }
 
 h1 {
@@ -858,10 +858,6 @@ h2 {
   .facts,
   .eb dl {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .brand .name {
-    display: none;
   }
 }
 

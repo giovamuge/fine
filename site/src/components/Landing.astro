@@ -100,7 +100,7 @@ const jsonLd = {
   <body>
     <a class="skip" href="#main">{lang === "en" ? "Skip to content" : "Vai al contenuto"}</a>
     <header class="nav wrap">
-      <a class="brand" href={home}><span class="mark" aria-hidden="true">f<span>.</span></span><span class="name">fine</span></a>
+      <a class="mark" href={home} aria-label="fine">f<span>.</span></a>
       <nav aria-label={lang === "en" ? "Site" : "Sito"}>
         <a href={docs}>{c.nav.docs}</a>
         <a href={REPO}>GitHub</a>
@@ -112,6 +112,7 @@ const jsonLd = {
     <main id="main">
       <section class="hero wrap" aria-labelledby="hero-head">
         <div class="hero-text">
+          <p class="hero-name" translate="no">fine<span>.</span></p>
           <h1 id="hero-head">{c.hero.head}<span class="stop">.</span></h1>
           <p class="lede">{c.hero.line}</p>
           <div class="connect">
