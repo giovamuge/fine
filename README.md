@@ -1,4 +1,7 @@
-# fine
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/cover-en-dark.png">
+  <img alt="fine: your AI knows what’s left to spend" src="docs/images/cover-en-light.png">
+</picture>
 
 **English** · [Italiano](README.it.md) · [Website and docs](https://giovamuge.github.io/fine/)
 
@@ -85,8 +88,9 @@ Consent lasts up to 180 days, depending on the bank. `fine` warns you two weeks 
 
 Claude Code, as a plugin (install `fine` first):
 
-```
-/plugin install fine --marketplace giovamuge/fine
+```sh
+claude plugin marketplace add giovamuge/fine
+claude plugin install fine@fine
 ```
 
 Claude Code, as an MCP server:

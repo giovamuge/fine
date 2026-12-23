@@ -1,4 +1,7 @@
-# fine
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/cover-it-dark.png">
+  <img alt="fine: la tua AI sa quanto puoi spendere" src="docs/images/cover-it-light.png">
+</picture>
 
 [English](README.md) · **Italiano** · [Sito e documentazione](https://giovamuge.github.io/fine/it/)
 
@@ -85,8 +88,9 @@ Il consenso dura al massimo 180 giorni, a seconda della banca. `fine` ti avvisa 
 
 Claude Code, come plugin (installa prima `fine`):
 
-```
-/plugin install fine --marketplace giovamuge/fine
+```sh
+claude plugin marketplace add giovamuge/fine
+claude plugin install fine@fine
 ```
 
 Claude Code, come server MCP:

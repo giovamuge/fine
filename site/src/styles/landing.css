@@ -1,5 +1,5 @@
-/* Hallmark · v2.0.0 · system: docs/design.md (Pista, locked) · shape: product-led, hero text over the real dashboard · job: try (install command as the action) · genre: modern-minimal · signature: the real overview with the month's runway, light or dark with the system · material: real screenshots of a made-up database, README facts · absent: metrics, quotes, logos */
-/* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V3 · weakest: V, the ask list and the facts share one rhythm; the flow band and the screenshot strip break it */
+/* Hallmark · v2.0.0 · system: docs/design.md (Pista, locked) · shape: split hero (connect to your AI, the conversation), then the runway card, all inside one column · job: try (install command as the action) · genre: modern-minimal · signature: the month's runway, drawn big, with a conversation that answers in the hero · material: made-up figures drawn in code, README facts · absent: screenshots, metrics, quotes, logos */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: R, the ask list and the facts still share a quiet rhythm; the inverse panels carry the contrast */
 
 :root {
   color-scheme: light dark;
@@ -11,15 +11,29 @@
   --tint: oklch(92% 0.012 70);
   --line: oklch(22% 0.015 55 / 10%);
   --sage: oklch(50% 0.11 152);
+  --ember: oklch(56% 0.16 42);
   --ring: oklch(52% 0.11 152);
 
-  --font: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
-  --mono: "Geist Mono Variable", ui-monospace, "SF Mono", monospace;
+  /* The inverse panel: the conversation and the install band never share the page's ground. */
+  --panel: oklch(20% 0.014 55);
+  --panel-raised: oklch(26% 0.015 55);
+  --panel-ink: oklch(95% 0.01 75);
+  --panel-muted: oklch(72% 0.02 65);
+  --panel-line: oklch(100% 0 0 / 10%);
+  --panel-sage: oklch(78% 0.09 150);
 
-  --wrap: 72rem;
+  /* The runway's marks. */
+  --bar: oklch(70% 0.015 65);
+  --hatch-bg: oklch(50% 0.11 152 / 10%);
+  --hatch: oklch(50% 0.11 152 / 55%);
+
+  --font: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", "Geist Mono Variable", monospace;
+
+  --wrap: 64rem;
   --gutter: clamp(20px, 4vw, 40px);
   --r-control: 12px;
-  --r-card: 22px;
+  --r-card: 24px;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
@@ -33,7 +47,19 @@
     --tint: oklch(28% 0.014 55);
     --line: oklch(100% 0 0 / 9%);
     --sage: oklch(78% 0.09 150);
+    --ember: oklch(74% 0.15 45);
     --ring: oklch(78% 0.09 150);
+
+    --panel: oklch(95% 0.01 75);
+    --panel-raised: oklch(90% 0.012 72);
+    --panel-ink: oklch(22% 0.015 55);
+    --panel-muted: oklch(45% 0.02 60);
+    --panel-line: oklch(22% 0.015 55 / 12%);
+    --panel-sage: oklch(48% 0.11 152);
+
+    --bar: oklch(48% 0.016 60);
+    --hatch-bg: oklch(78% 0.09 150 / 8%);
+    --hatch: oklch(78% 0.09 150 / 50%);
   }
 }
 
@@ -80,12 +106,6 @@ ul {
   list-style: none;
 }
 
-img {
-  display: block;
-  max-width: 100%;
-  height: auto;
-}
-
 a {
   color: inherit;
 }
@@ -119,11 +139,15 @@ code {
   top: 12px;
 }
 
+.stop {
+  color: var(--sage);
+}
+
 /* ---------- nav ---------- */
 .nav {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
   gap: 24px;
   height: 80px;
 }
@@ -133,22 +157,28 @@ code {
   font-weight: 800;
   letter-spacing: -0.06em;
   line-height: 1;
+  color: var(--ink);
   text-decoration: none;
 }
 
-.mark span,
-.stop {
+.mark span {
   color: var(--sage);
 }
 
-.nav nav {
+.nav-links,
+.nav-end,
+.menu nav {
   display: flex;
   align-items: center;
   gap: 4px;
   font-size: 15px;
 }
 
-.nav nav a {
+.nav-end {
+  justify-self: end;
+}
+
+.nav a {
   padding: 8px 12px;
   border-radius: 999px;
   color: var(--muted);
@@ -156,35 +186,117 @@ code {
   transition: color 150ms var(--ease), background-color 150ms var(--ease);
 }
 
-.nav nav a:hover {
+.nav a:hover {
   color: var(--ink);
 }
 
-.nav nav .nav-action {
+.nav .icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.nav svg {
+  width: 20px;
+  height: 20px;
+}
+
+.nav .nav-action {
   margin-left: 8px;
   background: var(--ink);
   color: var(--ink-on);
   font-weight: 600;
 }
 
-.nav nav .nav-action:hover {
+.nav .nav-action:hover {
   color: var(--ink-on);
   background: color-mix(in oklch, var(--ink) 86%, var(--ground));
 }
 
-/* ---------- hero ---------- */
-.hero {
-  padding-top: clamp(32px, 6vh, 64px);
+/* Below the width where the links fit, they fold into a menu that works without scripts. */
+.menu {
+  display: none;
+  position: relative;
 }
 
-.hero-text {
-  max-width: 62rem;
+.menu summary {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  color: var(--muted);
+  cursor: pointer;
+  list-style: none;
+  transition: color 150ms var(--ease), background-color 150ms var(--ease);
+}
+
+.menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.menu summary:hover,
+.menu[open] summary {
+  color: var(--ink);
+  background: var(--tint);
+}
+
+.menu summary:focus-visible {
+  outline: 2px solid var(--sage);
+  outline-offset: 2px;
+}
+
+.menu nav {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 10;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 200px;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.menu nav a {
+  border-radius: 10px;
+}
+
+.menu nav a:hover {
+  background: var(--tint);
+}
+
+/* ---------- hero: the claim, and the conversation that proves it ---------- */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 48px;
+  align-items: start;
+  padding-block: clamp(24px, 5vh, 64px) clamp(64px, 10vh, 112px);
+}
+
+/* The product's name, set as the wordmark above the headline. */
+.hero-name {
+  margin: 0 0 16px;
+  font-size: clamp(56px, 6.4vw, 80px);
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  line-height: 0.85;
+}
+
+.hero-name span {
+  color: var(--sage);
 }
 
 h1 {
-  font-size: clamp(48px, 7.2vw, 88px);
+  font-size: clamp(40px, 4.6vw, 56px);
   font-weight: 800;
-  line-height: 0.95;
+  line-height: 0.96;
   letter-spacing: -0.045em;
   overflow-wrap: break-word;
   min-width: 0;
@@ -193,18 +305,116 @@ h1 {
 
 .lede {
   margin-top: 20px;
-  font-size: clamp(19px, 2vw, 22px);
+  font-size: clamp(18px, 1.6vw, 20px);
   color: var(--muted);
-  max-width: 36rem;
+  max-width: 34rem;
   text-wrap: pretty;
 }
 
-.hero-actions {
+/* Connect: the first action, one tab per AI client. Radio buttons, so it works without scripts. */
+.connect {
+  margin-top: 28px;
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+
+.connect-head {
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.pick {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* One row at every width: on a narrow screen the tabs scroll sideways instead of wrapping. */
+.tabs {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 24px;
-  margin-top: 32px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 12px;
+  padding: 4px;
+  background: var(--tint);
+  border-radius: var(--r-control);
+}
+
+.tab {
+  flex: none;
+  white-space: nowrap;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 15px;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 150ms var(--ease), background-color 150ms var(--ease);
+}
+
+.tab:hover {
+  color: var(--ink);
+}
+
+#ai-app:checked ~ .tabs .tab-app,
+#ai-claude:checked ~ .tabs .tab-claude,
+#ai-codex:checked ~ .tabs .tab-codex,
+#ai-other:checked ~ .tabs .tab-other {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+#ai-app:focus-visible ~ .tabs .tab-app,
+#ai-claude:focus-visible ~ .tabs .tab-claude,
+#ai-codex:focus-visible ~ .tabs .tab-codex,
+#ai-other:focus-visible ~ .tabs .tab-other {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.panel {
+  display: none;
+  margin-top: 12px;
+}
+
+#ai-app:checked ~ .panels .panel-app,
+#ai-claude:checked ~ .panels .panel-claude,
+#ai-codex:checked ~ .panels .panel-codex,
+#ai-other:checked ~ .panels .panel-other {
+  display: grid;
+  gap: 8px;
+}
+
+.panel .cmd {
+  align-items: flex-start;
+  background: var(--ground);
+  color: var(--ink);
+}
+
+.cmd .line {
+  display: block;
+}
+
+.panel-note {
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.needs {
+  margin-top: 16px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.needs a {
+  color: var(--ink);
+  font-weight: 500;
+  text-underline-offset: 4px;
 }
 
 .cmd {
@@ -255,6 +465,8 @@ h1 {
 }
 
 .link {
+  display: inline-block;
+  margin-top: 20px;
   font-weight: 500;
   text-underline-offset: 4px;
   text-decoration-color: var(--line);
@@ -265,21 +477,243 @@ h1 {
   text-decoration-color: currentColor;
 }
 
-.hero-shot img {
-  margin-top: clamp(40px, 6vh, 64px);
-  width: 100%;
+.chat {
+  padding: 28px;
+  background: var(--panel);
+  color: var(--panel-ink);
   border-radius: var(--r-card);
-  border: 1px solid var(--line);
+  font-size: 15px;
+  line-height: 1.5;
 }
 
-/* ---------- sections ---------- */
-main > section + section {
-  margin-top: clamp(96px, 12vw, 160px);
+.log {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.turn p + p,
+.turn p + div,
+.turn p + ul {
+  margin-top: 8px;
+}
+
+.you {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: 12px 16px;
+  background: var(--panel-raised);
+  border-radius: 18px 18px 4px 18px;
+}
+
+.ai {
+  position: relative;
+  max-width: 94%;
+}
+
+.ai strong {
+  color: var(--panel-sage);
+  font-weight: 700;
+}
+
+.tool code {
+  font-size: 13px;
+  color: var(--panel-muted);
+}
+
+/* The bank's consent, as a card inside the answer: what you approve, said plainly. */
+.consent {
+  padding: 16px;
+  border: 1px solid var(--panel-line);
+  border-radius: 14px;
+  font-size: 15px;
+}
+
+.consent-head {
+  font-weight: 600;
+}
+
+.consent dl {
+  margin-top: 8px;
+}
+
+.consent dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 4px;
+  border-bottom: 1px solid var(--panel-line);
+}
+
+.consent dt {
+  color: var(--panel-muted);
+}
+
+.approve {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--panel-ink);
+  color: var(--panel);
+  font-weight: 600;
+  transition: background-color 300ms var(--ease), color 300ms var(--ease), transform 100ms var(--ease);
+}
+
+.approve svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.approve:not(.done) svg {
+  display: none;
+}
+
+.js .play .approve.done {
+  animation: press 300ms var(--ease);
+}
+
+.approve.done,
+.chat:not(.play) .approve {
+  background: color-mix(in oklch, var(--panel-sage) 22%, transparent);
+  color: var(--panel-sage);
+}
+
+@keyframes press {
+  50% {
+    transform: scale(0.96);
+  }
+}
+
+/* Playing: every turn holds its place and only fades in, so the page never reflows. */
+.dots {
+  display: none;
+}
+
+.js .play .window {
+  position: relative;
+  height: clamp(360px, calc(100svh - 252px), 548px);
+  overflow: hidden;
+}
+
+/* The turns leaving at the top fade into the panel: a still layer, so scrolling stays cheap. */
+.js .play .window::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: 40px;
+  background: linear-gradient(var(--panel), transparent);
+  pointer-events: none;
+}
+
+.js .play .log {
+  padding-top: 32px;
+  transition: transform 600ms var(--ease);
+}
+
+.js .play .log.reset,
+.js .play .log.reset .turn,
+.js .play .log.reset .turn > * {
+  transition: none;
+}
+
+.js .play .turn {
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 400ms var(--ease), transform 400ms var(--ease);
+}
+
+.js .play .turn.shown {
+  opacity: 1;
+  transform: none;
+}
+
+.js .play .ai > :not(.dots) {
+  transition: opacity 300ms var(--ease);
+}
+
+.js .play .ai:not(.said) > :not(.dots) {
+  opacity: 0;
+}
+
+.js .play .ai .dots {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  display: flex;
+  gap: 4px;
+  transition: opacity 200ms var(--ease);
+}
+
+.js .play .ai.said .dots {
+  opacity: 0;
+}
+
+.dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--panel-muted);
+  animation: think 900ms var(--ease) infinite alternate;
+}
+
+.dots i:nth-child(2) {
+  animation-delay: 150ms;
+}
+
+.dots i:nth-child(3) {
+  animation-delay: 300ms;
+}
+
+@keyframes think {
+  from {
+    opacity: 0.25;
+  }
+}
+
+.subs {
+  margin-top: 8px;
+  border-top: 1px solid var(--panel-line);
+}
+
+.subs li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 4px;
+  border-bottom: 1px solid var(--panel-line);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+/* ---------- the runway: the signature, set big ---------- */
+.runway-card {
+  color: var(--ink);
+  padding: clamp(24px, 4vw, 48px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+}
+
+.runway .chart {
+  margin-top: 40px;
 }
 
 h2 {
-  font-size: clamp(32px, 4.4vw, 52px);
-  font-weight: 800;
+  font-size: clamp(32px, 4vw, 48px);
+  font-weight: 700;
   line-height: 1;
   letter-spacing: -0.035em;
   overflow-wrap: break-word;
@@ -287,11 +721,115 @@ h2 {
   text-wrap: balance;
 }
 
+.runway-text p,
 .section-head p {
   margin-top: 16px;
   color: var(--muted);
   font-size: 19px;
   max-width: 32rem;
+  text-wrap: pretty;
+}
+
+.chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.bar-spent {
+  fill: var(--bar);
+}
+
+.bar-over {
+  fill: var(--ember);
+}
+
+.bar-left {
+  fill: url(#hatch);
+}
+
+.hatch-bg {
+  fill: var(--hatch-bg);
+}
+
+.hatch-line {
+  stroke: var(--hatch);
+  stroke-width: 2.5;
+}
+
+.bar-today {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.axis {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.tick {
+  fill: var(--muted);
+  font: 500 20px var(--font);
+}
+
+.tick.now {
+  fill: var(--ink);
+  font-weight: 700;
+}
+
+.chart figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 32px;
+  margin-top: 24px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.key {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.key-spent {
+  background: var(--bar);
+}
+
+.key-over {
+  background: var(--ember);
+}
+
+.key-left {
+  background: repeating-linear-gradient(45deg, var(--hatch) 0 2px, var(--hatch-bg) 2px 5px);
+}
+
+.foot {
+  font-weight: 600;
+  color: var(--sage);
+}
+
+/* ---------- sections ---------- */
+.runway,
+.ask,
+.how,
+.install {
+  margin-top: clamp(80px, 10vw, 128px);
 }
 
 /* Ask: what people type, set big; the tool it calls, quiet. */
@@ -332,147 +870,129 @@ h2 {
   color: var(--muted);
 }
 
-/* How: one band, the flow as a line from your AI to your disk. */
-.how {
-  padding-block: clamp(64px, 8vw, 112px);
-  background: var(--surface);
-  border-block: 1px solid var(--line);
+/* Ask, and the dashboard for whoever would rather look. */
+.dash {
+  margin-top: 40px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
 }
 
-.flow {
+.dash h3,
+.eb h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.section-head .dash p {
+  margin-top: 8px;
+  font-size: 16px;
+}
+
+.dash code {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 4px 8px;
+  background: var(--tint);
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+/* Enable Banking: the requirement, said plainly, beside the path it sits on. */
+.eb {
+  margin-top: 16px;
+  padding: clamp(24px, 3vw, 32px);
+  border: 1px solid color-mix(in oklch, var(--sage) 45%, transparent);
+  border-radius: 20px;
+}
+
+.eb-text {
+  margin-top: 8px;
+  max-width: 44rem;
+  color: var(--muted);
+}
+
+.eb dl {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin-top: 48px;
+  gap: 24px 48px;
+  margin-top: 24px;
 }
 
-.flow li {
+.eb dt {
+  font-weight: 600;
+}
+
+.eb dd {
+  margin-top: 4px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.eb .link {
+  margin-top: 24px;
+}
+
+/* How: the path the data takes, then the plain facts. */
+.path {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 40px;
+}
+
+.path li {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding-top: 28px;
-  padding-right: 24px;
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
 }
 
-.flow li::before {
-  content: "";
-  position: absolute;
-  top: 6px;
-  left: 0;
-  width: 13px;
-  height: 13px;
-  border-radius: 50%;
-  background: var(--ink);
+.path li:nth-child(2) {
+  border-color: color-mix(in oklch, var(--sage) 45%, transparent);
 }
 
-.flow li:last-child::before {
-  background: var(--sage);
-}
-
-.flow li:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  top: 12px;
-  left: 20px;
-  right: 8px;
-  border-top: 1px solid var(--line);
-}
-
-.flow strong {
-  font-size: 24px;
+.path strong {
+  font-size: 20px;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
 }
 
-.flow span {
+.path span {
   color: var(--muted);
   font-size: 15px;
 }
 
-.bank {
-  margin-top: 32px;
-  padding: 12px 16px;
-  border: 1px dashed var(--line);
-  border-radius: var(--r-control);
-  font-family: var(--mono);
-  font-size: 13px;
-  color: var(--muted);
-  width: fit-content;
-  max-width: 100%;
+.sub {
+  margin: 64px 0 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
 }
 
 .facts {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 48px;
-  margin-top: 64px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px 48px;
+  margin-top: 24px;
 }
 
-.facts dt,
-.privacy dt {
+.facts dt {
   font-weight: 700;
   font-size: 18px;
 }
 
-.facts dd,
-.privacy dd {
+.facts dd {
   margin-top: 8px;
   color: var(--muted);
 }
 
-/* Screens: the real dashboard, light or dark with the system. */
-.screens-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 15rem);
-  gap: 48px;
-  align-items: start;
-  margin-top: 48px;
-}
-
-.strip {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 86%;
-  gap: 24px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  padding-bottom: 12px;
-  scrollbar-color: var(--line) transparent;
-}
-
-.strip li {
-  scroll-snap-align: start;
-  min-width: 0;
-}
-
-.strip img,
-.phone img {
-  border-radius: var(--r-card);
-  border: 1px solid var(--line);
-}
-
-figcaption {
-  margin-top: 12px;
-  font-size: 15px;
-  color: var(--muted);
-}
-
-/* Privacy: four plain facts. */
-.privacy dl {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 40px 48px;
-  margin-top: 48px;
-  max-width: 60rem;
-}
-
-/* Install: the action again, as the three commands it really is. */
-.install {
-  padding-block: clamp(64px, 8vw, 112px);
-  background: var(--surface);
-  border-block: 1px solid var(--line);
-}
-
+/* Install: the order of things, on the page itself. */
 .steps {
   counter-reset: step;
   display: grid;
@@ -485,7 +1005,6 @@ figcaption {
   counter-increment: step;
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr);
-  grid-template-rows: auto auto;
   column-gap: 16px;
   row-gap: 8px;
 }
@@ -493,10 +1012,9 @@ figcaption {
 .steps li::before {
   content: counter(step);
   grid-row: 1 / span 2;
-  font-size: 40px;
-  font-weight: 800;
+  font-size: 32px;
+  font-weight: 500;
   line-height: 1;
-  letter-spacing: -0.04em;
   color: var(--muted);
 }
 
@@ -504,19 +1022,15 @@ figcaption {
   font-weight: 600;
 }
 
-.steps .cmd {
-  background: var(--ground);
-}
-
 .button {
   display: inline-block;
-  white-space: nowrap;
   margin-top: 40px;
   padding: 12px 20px;
   border-radius: 999px;
   background: var(--ink);
   color: var(--ink-on);
   font-weight: 600;
+  white-space: nowrap;
   text-decoration: none;
   transition: background-color 150ms var(--ease), transform 100ms var(--ease);
 }
@@ -535,7 +1049,9 @@ figcaption {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 24px 48px;
-  padding-block: 48px 64px;
+  margin-top: clamp(80px, 10vw, 128px);
+  padding-block: 32px 64px;
+  border-top: 1px solid var(--line);
   font-size: 15px;
   color: var(--muted);
 }
@@ -565,39 +1081,43 @@ figcaption {
 }
 
 /* ---------- small screens ---------- */
-@media (max-width: 860px) {
-  .ask,
-  .screens-grid {
-    grid-template-columns: minmax(0, 1fr);
+@media (max-width: 960px) {
+  .nav {
+    grid-template-columns: auto minmax(0, 1fr);
   }
 
-  .phone {
-    max-width: 16rem;
-  }
-
-  .flow,
-  .facts,
-  .privacy dl {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .flow {
-    gap: 24px;
-  }
-
-  .flow li:not(:last-child)::after {
+  .nav-links {
     display: none;
+  }
+
+  .menu {
+    display: block;
+  }
+
+  .hero,
+  .ask {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 48px;
+  }
+
+  .path {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 640px) {
-  .hero-shot img {
-    max-width: 22rem;
-    margin-inline: auto;
+  .chat {
+    padding: 20px;
   }
 
-  .nav nav a:not(.nav-action):not([hreflang]) {
-    display: none;
+  .js .play .window {
+    height: clamp(360px, 60svh, 468px);
+  }
+
+  .path,
+  .facts,
+  .eb dl {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
