@@ -17,15 +17,16 @@ export const copy = {
     connect: {
       head: "Add it to your AI",
       tabs: [
+        { id: "app", name: "Claude", cmds: ["fine init"], note: "Adds fine to the Claude desktop app, along with the bank and the automatic sync." },
         { id: "claude", name: "Claude Code", cmds: ["claude plugin marketplace add giovamuge/fine", "claude plugin install fine@fine"], note: "As a plugin." },
-        { id: "codex", name: "Codex", cmds: ["codex mcp add fine -- fine mcp"], note: "As an MCP server." },
-        { id: "other", name: "Other MCP clients", cmds: ["fine mcp"], note: "Claude Desktop, Ollama and any MCP client: run this command over stdio." },
+        { id: "codex", name: "Codex", cmds: ["codex mcp add fine -- fine mcp"], note: "With your ChatGPT subscription." },
+        { id: "other", name: "Other MCP clients", cmds: ["fine mcp"], note: "Ollama and any MCP client: run this command over stdio." },
       ],
       needs: "It needs fine on your computer and a bank connected:",
       needsLink: "install in three commands",
     },
     chat: {
-      label: "Example: a conversation with Claude Code and fine, from connecting the bank to the first answer",
+      label: "Example: a conversation with Claude and fine, from connecting the bank to the first answer",
       q1: "Connect my bank account",
       a1: "I’m opening your bank’s page through Enable Banking. Approve access there:",
       consent: {
@@ -140,15 +141,16 @@ export const copy = {
     connect: {
       head: "Aggiungilo alla tua AI",
       tabs: [
+        { id: "app", name: "Claude", cmds: ["fine init"], note: "Aggiunge fine all’app Claude per desktop, insieme alla banca e alla sincronizzazione automatica." },
         { id: "claude", name: "Claude Code", cmds: ["claude plugin marketplace add giovamuge/fine", "claude plugin install fine@fine"], note: "Come plugin." },
-        { id: "codex", name: "Codex", cmds: ["codex mcp add fine -- fine mcp"], note: "Come server MCP." },
-        { id: "other", name: "Altri client MCP", cmds: ["fine mcp"], note: "Claude Desktop, Ollama e qualsiasi client MCP: esegui questo comando via stdio." },
+        { id: "codex", name: "Codex", cmds: ["codex mcp add fine -- fine mcp"], note: "Con il tuo abbonamento ChatGPT." },
+        { id: "other", name: "Altri client MCP", cmds: ["fine mcp"], note: "Ollama e qualsiasi client MCP: esegui questo comando via stdio." },
       ],
       needs: "Serve fine sul computer e una banca collegata:",
       needsLink: "installa in tre comandi",
     },
     chat: {
-      label: "Esempio: una conversazione con Claude Code e fine, dal collegamento della banca alla prima risposta",
+      label: "Esempio: una conversazione con Claude e fine, dal collegamento della banca alla prima risposta",
       q1: "Collega il mio conto in banca",
       a1: "Ti apro la pagina della tua banca tramite Enable Banking. Approva lì l’accesso:",
       consent: {

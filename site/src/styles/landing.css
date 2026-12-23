@@ -298,6 +298,7 @@ h1 {
   color: var(--ink);
 }
 
+#ai-app:checked ~ .tabs .tab-app,
 #ai-claude:checked ~ .tabs .tab-claude,
 #ai-codex:checked ~ .tabs .tab-codex,
 #ai-other:checked ~ .tabs .tab-other {
@@ -306,6 +307,7 @@ h1 {
   font-weight: 600;
 }
 
+#ai-app:focus-visible ~ .tabs .tab-app,
 #ai-claude:focus-visible ~ .tabs .tab-claude,
 #ai-codex:focus-visible ~ .tabs .tab-codex,
 #ai-other:focus-visible ~ .tabs .tab-other {
@@ -318,6 +320,7 @@ h1 {
   margin-top: 12px;
 }
 
+#ai-app:checked ~ .panels .panel-app,
 #ai-claude:checked ~ .panels .panel-claude,
 #ai-codex:checked ~ .panels .panel-codex,
 #ai-other:checked ~ .panels .panel-other {
