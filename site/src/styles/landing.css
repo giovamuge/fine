@@ -183,6 +183,24 @@ code {
   color: var(--ink);
 }
 
+.nav nav .icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.nav nav .icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.nav nav .icon + .icon {
+  margin-left: -4px;
+}
+
 .nav nav .nav-action {
   margin-left: 8px;
   background: var(--ink);
@@ -399,11 +417,12 @@ h1 {
   background: var(--panel);
   color: var(--panel-ink);
   border-radius: var(--r-card);
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1.5;
 }
 
 .log {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -423,6 +442,7 @@ h1 {
 }
 
 .ai {
+  position: relative;
   max-width: 94%;
 }
 
@@ -491,8 +511,8 @@ h1 {
   display: none;
 }
 
-.play .approve:not(.done) {
-  animation: press 300ms var(--ease) 1500ms both;
+.js .play .approve.done {
+  animation: press 300ms var(--ease);
 }
 
 .approve.done,
@@ -507,68 +527,35 @@ h1 {
   }
 }
 
-/* Playing: a fixed window that follows the conversation, the older turns scrolling away. */
-.play .log {
-  height: 560px;
-  overflow: hidden;
-  mask-image: linear-gradient(to bottom, transparent, var(--panel) 48px);
-}
-
-.play .turn:not(.shown) {
-  display: none;
-}
-
-.play .turn.shown {
-  animation: rise 360ms var(--ease) both;
-}
-
-.play .ai.thinking > * {
-  display: none;
-}
-
-.play .ai.thinking::before {
-  content: "";
-  display: block;
-  width: 40px;
-  height: 12px;
-  background: radial-gradient(circle, var(--panel-muted) 3px, transparent 3.5px) 0 50% / 14px 12px repeat-x;
-  animation: think 900ms var(--ease) infinite alternate;
-}
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
-
-@keyframes think {
-  from {
-    opacity: 0.35;
-  }
-}
-
-.replay {
-  display: block;
-  margin: 16px 0 0 auto;
-  padding: 8px 12px;
-  border: 1px solid var(--panel-line);
-  border-radius: 999px;
-  background: var(--panel);
-  color: var(--panel-ink);
-  font: inherit;
+/* Playing: every turn holds its place and only fades in, so the page never reflows. */
+.chat-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+  margin-bottom: 16px;
   font-size: 14px;
-  cursor: pointer;
-  transition: background-color 150ms var(--ease);
-}
-
-.chat:not(.play) .replay,
-.replay.idle {
-  visibility: hidden;
+  color: var(--panel-muted);
 }
 
 .chat:not(.play) .replay {
   display: none;
+}
+
+.replay {
+  padding: 4px 12px;
+  border: 1px solid var(--panel-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--panel-ink);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 150ms var(--ease), opacity 300ms var(--ease);
+}
+
+.replay.idle {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .replay:hover {
@@ -578,6 +565,73 @@ h1 {
 .replay:focus-visible {
   outline: 2px solid var(--panel-sage);
   outline-offset: 2px;
+}
+
+.dots {
+  display: none;
+}
+
+.js .play .window {
+  height: 480px;
+  overflow: hidden;
+}
+
+.js .play .log {
+  transition: transform 600ms var(--ease);
+}
+
+.js .play .turn {
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 400ms var(--ease), transform 400ms var(--ease);
+}
+
+.js .play .turn.shown {
+  opacity: 1;
+  transform: none;
+}
+
+.js .play .ai > :not(.dots) {
+  transition: opacity 300ms var(--ease);
+}
+
+.js .play .ai:not(.said) > :not(.dots) {
+  opacity: 0;
+}
+
+.js .play .ai .dots {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  display: flex;
+  gap: 4px;
+  transition: opacity 200ms var(--ease);
+}
+
+.js .play .ai.said .dots {
+  opacity: 0;
+}
+
+.dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--panel-muted);
+  animation: think 900ms var(--ease) infinite alternate;
+}
+
+.dots i:nth-child(2) {
+  animation-delay: 150ms;
+}
+
+.dots i:nth-child(3) {
+  animation-delay: 300ms;
+}
+
+@keyframes think {
+  from {
+    opacity: 0.25;
+  }
 }
 
 .num {
@@ -981,7 +1035,7 @@ h2 {
 }
 
 @media (max-width: 640px) {
-  .nav nav a:not(.nav-action):not([hreflang]) {
+  .nav nav a:not(.nav-action):not(.icon) {
     display: none;
   }
 
@@ -989,8 +1043,8 @@ h2 {
     padding: 20px;
   }
 
-  .play .log {
-    height: 480px;
+  .js .play .window {
+    height: 420px;
   }
 
   .path,

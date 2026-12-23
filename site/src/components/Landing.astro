@@ -103,8 +103,13 @@ const jsonLd = {
       <a class="mark" href={home} aria-label="fine">f<span>.</span></a>
       <nav aria-label={lang === "en" ? "Site" : "Sito"}>
         <a href={docs}>{c.nav.docs}</a>
-        <a href={REPO}>GitHub</a>
-        <a href={`${base}${c.nav.otherHref}`} hreflang={other} lang={other}>{c.nav.other}</a>
+        <a class="icon" href={REPO} aria-label="GitHub" title="GitHub">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" /></svg>
+        </a>
+        <a class="icon lang" href={`${base}${c.nav.otherHref}`} hreflang={other} lang={other} aria-label={c.nav.other} title={c.nav.other}>
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="M2 12h20" /><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" /></svg>
+          <span aria-hidden="true">{other.toUpperCase()}</span>
+        </a>
         <a class="nav-action" href="#install">{c.nav.install}</a>
       </nav>
     </header>
@@ -143,9 +148,14 @@ const jsonLd = {
         </div>
 
         <figure class="chat" aria-label={c.chat.label}>
+          <div class="chat-bar">
+            <span>Claude Code</span>
+            <button class="replay idle" type="button">{c.chat.replay}</button>
+          </div>
+          <div class="window">
           <div class="log">
             <div class="turn you"><p>{c.chat.q1}</p></div>
-            <div class="turn ai">
+            <div class="turn ai"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
               <p class="tool"><code>fine connect</code></p>
               <p>{c.chat.a1}</p>
               <div class="consent">
@@ -166,21 +176,21 @@ const jsonLd = {
                 </p>
               </div>
             </div>
-            <div class="turn ai">
+            <div class="turn ai"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
               <p class="tool"><code>fine: sync</code></p>
               <p>{c.chat.a2[0]}<strong>{c.chat.a2[1]}</strong>{c.chat.a2[2]}</p>
             </div>
-            <div class="turn ai">
+            <div class="turn ai"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
               <p class="tool"><code>fine: categorize</code></p>
               <p>{c.chat.a3}</p>
             </div>
             <div class="turn you"><p>{c.chat.q2}</p></div>
-            <div class="turn ai">
+            <div class="turn ai"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
               <p class="tool"><code>fine: status</code></p>
               <p>{c.chat.a4[0]}<strong>{c.chat.a4[1]}</strong>{c.chat.a4[2]}</p>
             </div>
           </div>
-          <button class="replay idle" type="button">{c.chat.replay}</button>
+          </div>
         </figure>
       </section>
 
@@ -335,48 +345,52 @@ const jsonLd = {
     </footer>
 
     <script define:vars={{ approve: c.chat.consent.approve }}>
-      // The chat plays itself once it is in view. Without scripting, or with reduced motion,
-      // the whole conversation stays on the page as written.
+      // The chat plays itself once it is in view. Every turn keeps its place on the page, so
+      // nothing reflows: turns only fade in. Without scripting, or with reduced motion, the
+      // whole conversation stays as written.
       const chat = document.querySelector(".chat");
-      const log = chat?.querySelector(".log");
-      if (chat && log && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        const turns = [...log.querySelectorAll(".turn")];
+      if (chat && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        const turns = [...chat.querySelectorAll(".turn")];
+        const win = chat.querySelector(".window");
+        const log = chat.querySelector(".log");
+        // Like a chat: once the conversation outgrows the window, it slides up (transform only).
+        const follow = (t) => {
+          const over = t.offsetTop + t.offsetHeight - win.clientHeight;
+          log.style.transform = `translateY(${-Math.max(0, over)}px)`;
+        };
         const replay = chat.querySelector(".replay");
-        const approved = chat.querySelector(".approve");
-        const label = approved.querySelector("span");
+        const button = chat.querySelector(".approve");
+        const label = button.querySelector("span");
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-        const follow = () => log.scrollTo({ top: log.scrollHeight, behavior: "smooth" });
         let run = 0;
         const play = async () => {
           const id = ++run;
+          const live = () => id === run;
           replay.classList.add("idle");
+          document.documentElement.classList.add("js");
           chat.classList.add("play");
-          for (const t of turns) t.classList.remove("shown", "thinking");
-          approved.classList.remove("done");
+          for (const t of turns) t.classList.remove("shown", "said");
+          button.classList.remove("done");
+          log.style.transform = "";
           label.textContent = approve;
-          log.scrollTop = 0;
           for (const t of turns) {
-            await wait(t.classList.contains("you") ? 700 : 300);
-            if (id !== run) return;
+            await wait(t.classList.contains("you") ? 500 : 250);
+            if (!live()) return;
+            t.classList.add("shown");
+            follow(t);
             if (t.classList.contains("ai")) {
-              t.classList.add("shown", "thinking");
-              follow();
-              await wait(1100);
-              if (id !== run) return;
-              t.classList.remove("thinking");
-            } else {
-              t.classList.add("shown");
-            }
-            follow();
-            if (t.contains(approved)) {
-              await wait(1800);
-              if (id !== run) return;
-              approved.classList.add("done");
-              label.textContent = approved.dataset.approved;
               await wait(900);
-            } else {
-              await wait(t.classList.contains("you") ? 500 : 1400);
+              if (!live()) return;
+              t.classList.add("said");
             }
+            if (t.contains(button)) {
+              await wait(1400);
+              if (!live()) return;
+              button.classList.add("done");
+              label.textContent = button.dataset.approved;
+            }
+            await wait(t.classList.contains("you") ? 400 : 1100);
+            if (!live()) return;
           }
           replay.classList.remove("idle");
         };
@@ -386,7 +400,7 @@ const jsonLd = {
             io.disconnect();
             play();
           }
-        }, { threshold: 0.4 }).observe(chat);
+        }, { threshold: 0.3 }).observe(chat);
       }
     </script>
     <script>
