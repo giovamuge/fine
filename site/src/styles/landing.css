@@ -219,13 +219,13 @@ code {
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   gap: 48px;
   align-items: start;
-  padding-block: clamp(40px, 8vh, 96px) clamp(64px, 10vh, 112px);
+  padding-block: clamp(24px, 5vh, 64px) clamp(64px, 10vh, 112px);
 }
 
 /* The product's name, set as the wordmark above the headline. */
 .hero-name {
-  margin: 0 0 24px;
-  font-size: clamp(64px, 8vw, 104px);
+  margin: 0 0 16px;
+  font-size: clamp(56px, 6.4vw, 80px);
   font-weight: 800;
   letter-spacing: -0.06em;
   line-height: 0.85;
@@ -236,7 +236,7 @@ code {
 }
 
 h1 {
-  font-size: clamp(44px, 5.6vw, 68px);
+  font-size: clamp(40px, 4.6vw, 56px);
   font-weight: 800;
   line-height: 0.96;
   letter-spacing: -0.045em;
@@ -246,16 +246,16 @@ h1 {
 }
 
 .lede {
-  margin-top: 24px;
-  font-size: clamp(19px, 1.8vw, 22px);
+  margin-top: 20px;
+  font-size: clamp(18px, 1.6vw, 20px);
   color: var(--muted);
-  max-width: 30rem;
+  max-width: 34rem;
   text-wrap: pretty;
 }
 
 /* Connect: the first action, one tab per AI client. Radio buttons, so it works without scripts. */
 .connect {
-  margin-top: 32px;
+  margin-top: 28px;
   padding: 20px;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -429,7 +429,8 @@ h1 {
 }
 
 .turn p + p,
-.turn p + div {
+.turn p + div,
+.turn p + ul {
   margin-top: 8px;
 }
 
@@ -532,39 +533,9 @@ h1 {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 32px;
-  margin-bottom: 16px;
-  font-size: 14px;
+  margin-bottom: 12px;
+  font-size: 13px;
   color: var(--panel-muted);
-}
-
-.chat:not(.play) .replay {
-  display: none;
-}
-
-.replay {
-  padding: 4px 12px;
-  border: 1px solid var(--panel-line);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--panel-ink);
-  font: inherit;
-  cursor: pointer;
-  transition: background-color 150ms var(--ease), opacity 300ms var(--ease);
-}
-
-.replay.idle {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.replay:hover {
-  background: var(--panel-raised);
-}
-
-.replay:focus-visible {
-  outline: 2px solid var(--panel-sage);
-  outline-offset: 2px;
 }
 
 .dots {
@@ -572,12 +543,22 @@ h1 {
 }
 
 .js .play .window {
-  height: 480px;
+  height: 500px;
   overflow: hidden;
 }
 
 .js .play .log {
-  transition: transform 600ms var(--ease);
+  transition: transform 600ms var(--ease), opacity 400ms var(--ease);
+}
+
+.js .play .log.fading {
+  opacity: 0;
+}
+
+.js .play .log.reset,
+.js .play .log.reset .turn,
+.js .play .log.reset .turn > * {
+  transition: none;
 }
 
 .js .play .turn {
@@ -632,6 +613,19 @@ h1 {
   from {
     opacity: 0.25;
   }
+}
+
+.subs {
+  margin-top: 8px;
+  border-top: 1px solid var(--panel-line);
+}
+
+.subs li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 4px;
+  border-bottom: 1px solid var(--panel-line);
 }
 
 .num {

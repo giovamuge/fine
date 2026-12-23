@@ -150,7 +150,6 @@ const jsonLd = {
         <figure class="chat" aria-label={c.chat.label}>
           <div class="chat-bar">
             <span>Claude Code</span>
-            <button class="replay idle" type="button">{c.chat.replay}</button>
           </div>
           <div class="window">
           <div class="log">
@@ -188,6 +187,31 @@ const jsonLd = {
             <div class="turn ai"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
               <p class="tool"><code>fine: status</code></p>
               <p>{c.chat.a4[0]}<strong>{c.chat.a4[1]}</strong>{c.chat.a4[2]}</p>
+            </div>
+            <div class="turn you"><p>{c.chat.q3}</p></div>
+            <div class="turn ai"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <p class="tool"><code>fine: monthly_summary</code></p>
+              <p>{c.chat.a5[0]}<strong>{c.chat.a5[1]}</strong>{c.chat.a5[2]}</p>
+            </div>
+            <div class="turn you"><p>{c.chat.q4}</p></div>
+            <div class="turn ai"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <p class="tool"><code>fine: upsert_budget</code></p>
+              <p>{c.chat.a6}</p>
+            </div>
+            <div class="turn you"><p>{c.chat.q5}</p></div>
+            <div class="turn ai"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <p class="tool"><code>fine: recurring</code></p>
+              <p>{c.chat.a7}</p>
+              <ul class="subs">
+                {
+                  c.chat.subs.map((x) => (
+                    <li>
+                      <span>{x.name}</span>
+                      <span class="num">{x.amount}</span>
+                    </li>
+                  ))
+                }
+              </ul>
             </div>
           </div>
           </div>
@@ -345,62 +369,67 @@ const jsonLd = {
     </footer>
 
     <script define:vars={{ approve: c.chat.consent.approve }}>
-      // The chat plays itself once it is in view. Every turn keeps its place on the page, so
-      // nothing reflows: turns only fade in. Without scripting, or with reduced motion, the
-      // whole conversation stays as written.
+      // The chat plays itself in a loop while it is on screen. Every turn keeps its place, so
+      // nothing reflows: turns fade in and the log slides up (transform only). Without
+      // scripting, or with reduced motion, the whole conversation stays as written.
       const chat = document.querySelector(".chat");
       if (chat && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
         const turns = [...chat.querySelectorAll(".turn")];
         const win = chat.querySelector(".window");
         const log = chat.querySelector(".log");
-        // Like a chat: once the conversation outgrows the window, it slides up (transform only).
+        const button = chat.querySelector(".approve");
+        const label = button.querySelector("span");
+        let visible = false;
+        new IntersectionObserver((entries) => {
+          visible = entries.some((e) => e.isIntersecting);
+        }, { threshold: 0.2 }).observe(chat);
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        // Waits, then holds while the chat is off screen or the tab is hidden.
+        const wait = async (ms) => {
+          await sleep(ms);
+          while (!visible || document.hidden) await sleep(300);
+        };
         const follow = (t) => {
           const over = t.offsetTop + t.offsetHeight - win.clientHeight;
           log.style.transform = `translateY(${-Math.max(0, over)}px)`;
         };
-        const replay = chat.querySelector(".replay");
-        const button = chat.querySelector(".approve");
-        const label = button.querySelector("span");
-        const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-        let run = 0;
-        const play = async () => {
-          const id = ++run;
-          const live = () => id === run;
-          replay.classList.add("idle");
-          document.documentElement.classList.add("js");
-          chat.classList.add("play");
+        const reset = () => {
+          log.classList.add("reset");
           for (const t of turns) t.classList.remove("shown", "said");
           button.classList.remove("done");
-          log.style.transform = "";
           label.textContent = approve;
-          for (const t of turns) {
-            await wait(t.classList.contains("you") ? 500 : 250);
-            if (!live()) return;
-            t.classList.add("shown");
-            follow(t);
-            if (t.classList.contains("ai")) {
-              await wait(900);
-              if (!live()) return;
-              t.classList.add("said");
-            }
-            if (t.contains(button)) {
-              await wait(1400);
-              if (!live()) return;
-              button.classList.add("done");
-              label.textContent = button.dataset.approved;
-            }
-            await wait(t.classList.contains("you") ? 400 : 1100);
-            if (!live()) return;
-          }
-          replay.classList.remove("idle");
+          log.style.transform = "";
+          void log.offsetHeight;
+          log.classList.remove("reset");
         };
-        replay.addEventListener("click", play);
-        new IntersectionObserver((entries, io) => {
-          if (entries.some((e) => e.isIntersecting)) {
-            io.disconnect();
-            play();
+        const loop = async () => {
+          document.documentElement.classList.add("js");
+          chat.classList.add("play");
+          for (;;) {
+            reset();
+            for (const t of turns) {
+              const ai = t.classList.contains("ai");
+              await wait(ai ? 250 : 500);
+              t.classList.add("shown");
+              follow(t);
+              if (ai) {
+                await wait(900);
+                t.classList.add("said");
+              }
+              if (t.contains(button)) {
+                await wait(1400);
+                button.classList.add("done");
+                label.textContent = button.dataset.approved;
+              }
+              await wait(ai ? 1300 : 400);
+            }
+            await wait(2600);
+            log.classList.add("fading");
+            await wait(500);
+            log.classList.remove("fading");
           }
-        }, { threshold: 0.3 }).observe(chat);
+        };
+        loop();
       }
     </script>
     <script>

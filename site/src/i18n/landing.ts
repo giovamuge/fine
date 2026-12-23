@@ -26,7 +26,6 @@ export const copy = {
     },
     chat: {
       label: "Example: a conversation with Claude Code and fine, from connecting the bank to the first answer",
-      replay: "Play again",
       q1: "Connect my bank account",
       a1: "I’m opening your bank’s page through Enable Banking. Approve access there:",
       consent: {
@@ -43,6 +42,17 @@ export const copy = {
       a3: "1,231 are already in their categories; the other 17 we can sort out together.",
       q2: "How much can I spend this week?",
       a4: ["€453 left this week, ", "€75 a day", " until the 31st. At this pace December ends with €401 to spare."],
+      q3: "How much did I spend on restaurants this month?",
+      a5: ["", "€186", " over 7 meals, €42 more than November. The priciest was €48, last Saturday."],
+      q4: "Set me a €150 a month budget for restaurants",
+      a6: "Done: Restaurants, €150 a month. I’ll warn you at 80%.",
+      q5: "Which subscriptions could I cancel?",
+      a7: "Three you pay every month and have not planned:",
+      subs: [
+        { name: "Netflix", amount: "€12.99" },
+        { name: "Spotify", amount: "€10.99" },
+        { name: "Gym", amount: "€39.00" },
+      ],
     },
     runway: {
       head: "The month is a runway",
@@ -139,7 +149,6 @@ export const copy = {
     },
     chat: {
       label: "Esempio: una conversazione con Claude Code e fine, dal collegamento della banca alla prima risposta",
-      replay: "Rivedi",
       q1: "Collega il mio conto in banca",
       a1: "Ti apro la pagina della tua banca tramite Enable Banking. Approva lì l’accesso:",
       consent: {
@@ -156,6 +165,17 @@ export const copy = {
       a3: "1.231 sono già nelle loro categorie; gli altri 17 li sistemiamo insieme.",
       q2: "Quanto posso spendere questa settimana?",
       a4: ["Ti restano 453 € questa settimana, ", "75 € al giorno", " fino al 31. A questo ritmo chiudi dicembre con 401 € di margine."],
+      q3: "Quanto ho speso al ristorante questo mese?",
+      a5: ["", "186 €", " in 7 volte, 42 € più di novembre. La più cara: 48 €, sabato scorso."],
+      q4: "Mettimi un budget di 150 € al mese per i ristoranti",
+      a6: "Fatto: Ristoranti, 150 € al mese. Ti avviso quando arrivi all’80%.",
+      q5: "Quali abbonamenti potrei disdire?",
+      a7: "Tre che paghi ogni mese e non hai pianificato:",
+      subs: [
+        { name: "Netflix", amount: "12,99 €" },
+        { name: "Spotify", amount: "10,99 €" },
+        { name: "Palestra", amount: "39,00 €" },
+      ],
     },
     runway: {
       head: "Il mese è una pista",
